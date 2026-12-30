@@ -18,4 +18,11 @@ PASS: 导入外部裸二进制文件自动封装成完整 kext 且 SHA 一致（
 PASS: ProbeCandidateDrivers 自动识别优先级（笔记本真机已验证哈希优先于官方/未知）
 PASS: 本地生成序列号：格式合法（MLB 17位 / SN 12位 / UUID v4 / ROM 单播本地位）且不破坏 plist 其他键、写前自动备份
 PASS: 同一秒内连续两次备份目录名不冲突、不覆盖
-SUMMARY: passed=20 failed=0
+PASS: 主板型号指纹必填：BoardProduct 为空或仅空白时拒绝（不允许跳过主板锁）
+PASS: 整套 EFI zip 部署成功：保留目标原序列号、同步 BOOTx64.efi、备份含 BOOTx64.efi.before 且 OC 全量哈希复核
+PASS: 目标原序列为 REPLACE_YOUR_* 占位时自动本地生成合法序列号并去除全部占位符
+PASS: 业务层硬锁：主板料号错误或为空直接调 InstallFromEfiZip / DownloadAndInstall 均抛异常且目标零改动
+PASS: URL 解析与 SHA256SUMS 解析正确且拒绝非 https 外部地址
+PASS: 防 zip-slip：含 ../ 路径穿越条目的压缩包拒绝解压且目标零改动
+PASS: 端到端 HTTP 下载部署（模拟 GitHub Release）：SHA256SUMS 正确则成功；包被篡改 SHA 不符则拒绝且目标零改动
+SUMMARY: passed=27 failed=0

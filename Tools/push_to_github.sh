@@ -144,14 +144,31 @@ for a in existing:
     except Exception:
         pass
 
+import time
 upload_base = f"https://uploads.github.com/repos/{login}/{repo}/releases/{rid}/assets"
 for f in sorted((root / "Release").iterdir()):
     if not f.is_file():
         continue
-    url = f"{upload_base}?name={f.name}"
-    ureq = urllib.request.Request(url, data=f.read_bytes(), headers={**headers, "Content-Type": "application/octet-stream"}, method="POST")
-    with urllib.request.urlopen(ureq, timeout=180) as r:
-        d = json.loads(r.read().decode())
-        print("已上传资产:", d.get("name"), f"{f.stat().st_size/1024/1024:.2f} MB")
+    payload_bytes = f.read_bytes()
+    for attempt in range(1, 5):
+        try:
+            url = f"{upload_base}?name={f.name}"
+            ureq = urllib.request.Request(url, data=payload_bytes, headers={**headers, "Content-Type": "application/octet-stream"}, method="POST")
+            with urllib.request.urlopen(ureq, timeout=600) as r:
+                d = json.loads(r.read().decode())
+                print("已上传资产:", d.get("name"), f"{f.stat().st_size/1024/1024:.2f} MB", flush=True)
+            break
+        except Exception as e:
+            print(f"上传 {f.name} 第 {attempt} 次未完成（{type(e).__name__}），清理残留后重试…", flush=True)
+            with urllib.request.urlopen(urllib.request.Request(f"{rel_id_url}/assets", headers=headers), timeout=30) as r:
+                for a in json.loads(r.read().decode()):
+                    if a.get("name") == f.name:
+                        try:
+                            urllib.request.urlopen(urllib.request.Request(f"{api}/releases/assets/{a['id']}", headers=headers, method="DELETE"), timeout=30).read()
+                        except Exception:
+                            pass
+            if attempt == 4:
+                raise
+            time.sleep(5 * attempt)
 print("全部完成！仓库地址: https://github.com/{}/{}".format(login, repo))
 PY

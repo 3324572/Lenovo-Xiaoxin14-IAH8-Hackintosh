@@ -1,7 +1,7 @@
 {
-  "timestamp": "2026-12-30T15:13:02.5497941Z",
+  "timestamp": "2026-12-30T23:16:25.9569583Z",
   "framework": ".NET 8.0 (linux x64 CI on VM)",
-  "passed": 20,
+  "passed": 27,
   "failed": 0,
   "results": [
     {
@@ -82,6 +82,34 @@
     },
     {
       "name": "\u540C\u4E00\u79D2\u5185\u8FDE\u7EED\u4E24\u6B21\u5907\u4EFD\u76EE\u5F55\u540D\u4E0D\u51B2\u7A81\u3001\u4E0D\u8986\u76D6",
+      "status": "PASS"
+    },
+    {
+      "name": "\u4E3B\u677F\u578B\u53F7\u6307\u7EB9\u5FC5\u586B\uFF1ABoardProduct \u4E3A\u7A7A\u6216\u4EC5\u7A7A\u767D\u65F6\u62D2\u7EDD\uFF08\u4E0D\u5141\u8BB8\u8DF3\u8FC7\u4E3B\u677F\u9501\uFF09",
+      "status": "PASS"
+    },
+    {
+      "name": "\u6574\u5957 EFI zip \u90E8\u7F72\u6210\u529F\uFF1A\u4FDD\u7559\u76EE\u6807\u539F\u5E8F\u5217\u53F7\u3001\u540C\u6B65 BOOTx64.efi\u3001\u5907\u4EFD\u542B BOOTx64.efi.before \u4E14 OC \u5168\u91CF\u54C8\u5E0C\u590D\u6838",
+      "status": "PASS"
+    },
+    {
+      "name": "\u76EE\u6807\u539F\u5E8F\u5217\u4E3A REPLACE_YOUR_* \u5360\u4F4D\u65F6\u81EA\u52A8\u672C\u5730\u751F\u6210\u5408\u6CD5\u5E8F\u5217\u53F7\u5E76\u53BB\u9664\u5168\u90E8\u5360\u4F4D\u7B26",
+      "status": "PASS"
+    },
+    {
+      "name": "\u4E1A\u52A1\u5C42\u786C\u9501\uFF1A\u4E3B\u677F\u6599\u53F7\u9519\u8BEF\u6216\u4E3A\u7A7A\u76F4\u63A5\u8C03 InstallFromEfiZip / DownloadAndInstall \u5747\u629B\u5F02\u5E38\u4E14\u76EE\u6807\u96F6\u6539\u52A8",
+      "status": "PASS"
+    },
+    {
+      "name": "URL \u89E3\u6790\u4E0E SHA256SUMS \u89E3\u6790\u6B63\u786E\u4E14\u62D2\u7EDD\u975E https \u5916\u90E8\u5730\u5740",
+      "status": "PASS"
+    },
+    {
+      "name": "\u9632 zip-slip\uFF1A\u542B ../ \u8DEF\u5F84\u7A7F\u8D8A\u6761\u76EE\u7684\u538B\u7F29\u5305\u62D2\u7EDD\u89E3\u538B\u4E14\u76EE\u6807\u96F6\u6539\u52A8",
+      "status": "PASS"
+    },
+    {
+      "name": "\u7AEF\u5230\u7AEF HTTP \u4E0B\u8F7D\u90E8\u7F72\uFF08\u6A21\u62DF GitHub Release\uFF09\uFF1ASHA256SUMS \u6B63\u786E\u5219\u6210\u529F\uFF1B\u5305\u88AB\u7BE1\u6539 SHA \u4E0D\u7B26\u5219\u62D2\u7EDD\u4E14\u76EE\u6807\u96F6\u6539\u52A8",
       "status": "PASS"
     }
   ]

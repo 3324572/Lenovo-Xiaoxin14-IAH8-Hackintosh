@@ -28,7 +28,7 @@ public static class BackupService
             CopyDirectory(d, Path.Combine(dstDir, Path.GetFileName(d)));
     }
 
-    private static List<ManifestEntry> BuildManifest(string rootDir)
+    public static List<ManifestEntry> BuildManifest(string rootDir)
     {
         var entries = new List<ManifestEntry>();
         foreach (var f in Directory.GetFiles(rootDir, "*", SearchOption.AllDirectories).OrderBy(x => x, StringComparer.Ordinal))
@@ -37,6 +37,12 @@ public static class BackupService
             entries.Add(new ManifestEntry(rel, Sha256File(f), new FileInfo(f).Length));
         }
         return entries;
+    }
+
+    public static BackupManifest BuildManifestFor(string rootDir)
+    {
+        var entries = BuildManifest(rootDir);
+        return new BackupManifest { CreatedLocal = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), FileCount = entries.Count, Entries = entries };
     }
 
     public static void VerifyAgainstManifest(string rootDir, BackupManifest manifest)

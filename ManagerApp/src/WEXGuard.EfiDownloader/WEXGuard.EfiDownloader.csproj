@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <AssemblyName>WEXGuard-EfiAutoDownloader</AssemblyName>
+    <RootNamespace>WEXGuard.EfiDownloader</RootNamespace>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Management" Version="8.0.0" />
+    <ProjectReference Include="..\WEXGuard.Core\WEXGuard.Core.csproj" />
+    <Compile Include="..\WEXGuard.Windows\EspHelper.cs" Link="EspHelper.cs" />
+    <Compile Include="..\WEXGuard.Windows\WindowsHardwareProbe.cs" Link="WindowsHardwareProbe.cs" />
+  </ItemGroup>
+</Project>

@@ -68,6 +68,12 @@ with zipfile.ZipFile(win_zip, "w", zipfile.ZIP_DEFLATED) as z:
         "5. 可随时一键回退内嵌官方原版 0.9.0（3f5af800…）或从备份列表整目录恢复。\n"
         "6. 序列号生成只写本机 config.plist，绝不上传网络。\n")
 
+# 2b. Standalone GitHub EFI auto-downloader exe (model + motherboard-locked)
+dl_src = root / "ManagerApp" / "dist" / "downloader" / "WEXGuard-EfiAutoDownloader.exe"
+if not dl_src.is_file():
+    sys.exit("未找到 WEXGuard-EfiAutoDownloader.exe，请先 publish WEXGuard.EfiDownloader")
+shutil.copyfile(dl_src, rel / "WEXGuard-EfiAutoDownloader.exe")
+
 # 3. macOS manager .app zip
 app_src = root / "ManagerApp" / "macOS" / "WEXGuardManager.app"
 mac_zip = rel / "WEXGuard-Manager-macOS-v1.0.0.zip"

@@ -34,6 +34,8 @@ static class CoreTestRunner
         string oc = Path.Combine(root, "EFI", "OC");
         Directory.CreateDirectory(Path.Combine(oc, "Kexts", "WhateverXe.kext", "Contents", "MacOS"));
         File.WriteAllBytes(Path.Combine(oc, "OpenCore.efi"), new byte[] { 0x4D, 0x5A, 1, 2, 3, 4 });
+        Directory.CreateDirectory(Path.Combine(root, "EFI", "BOOT"));
+        File.WriteAllBytes(Path.Combine(root, "EFI", "BOOT", "BOOTx64.efi"), new byte[] { 0x4D, 0x5A, 9, 9, 9, 9 });
         string oldSha = new string('0', 64);
         var bin = new byte[8192]; bin[0] = 0xCF; bin[1] = 0xFA; bin[2] = 0xED; bin[3] = 0xFE;
         for (int i = 4; i < bin.Length; i++) bin[i] = (byte)(i % 251);
@@ -79,6 +81,38 @@ $@"<?xml version=""1.0"" encoding=""UTF-8""?>
         SystemProductName = "83BF", SystemFamily = "XiaoXin 14 IAH8",
         CpuName = "12th Gen Intel(R) Core(TM) i5-12450H", GpuPciIds = new List<string> { @"PCI\VEN_8086&DEV_46A3&SUBSYS_380517AA" }
     };
+
+
+    static byte[] MakeEfiZip(string tempRoot, string tag, string configSerial = "REPLACE_YOUR_SN")
+    {
+        string src = Path.Combine(tempRoot, "zip_src_" + tag);
+        string oc = CreateFakeOc(src, true, false, configSerial);
+        // Replace MLB placeholder too when requested; give OpenCore.efi realistic >100KB PE size & MZ
+        string ocEfi = Path.Combine(oc, "OpenCore.efi");
+        var pe = new byte[200_000]; pe[0] = 0x4D; pe[1] = 0x5A;
+        for (int i = 2; i < pe.Length; i += 13) pe[i] = (byte)(i % 251);
+        File.WriteAllBytes(ocEfi, pe);
+        File.WriteAllBytes(Path.Combine(oc, "BOOT_MARKER"), new byte[] { 1 });
+        string bootDir = Path.Combine(src, "EFI", "BOOT");
+        Directory.CreateDirectory(bootDir);
+        File.Copy(ocEfi, Path.Combine(bootDir, "BOOTx64.efi"), true);
+        string zp = Path.Combine(tempRoot, "efi_pkg_" + tag + ".zip");
+        if (File.Exists(zp)) File.Delete(zp);
+        System.IO.Compression.ZipFile.CreateFromDirectory(src, zp);
+        return File.ReadAllBytes(zp);
+    }
+
+    static string BackupServiceShaBytes(byte[] data)
+    {
+        using var sha = System.Security.Cryptography.SHA256.Create();
+        return Convert.ToHexString(sha.ComputeHash(data));
+    }
+
+    static string WriteAndSha(byte[] bytes, string path)
+    {
+        File.WriteAllBytes(path, bytes);
+        return BackupService.Sha256File(path);
+    }
 
     public static int Main(string[] args)
     {
@@ -263,6 +297,148 @@ $@"<?xml version=""1.0"" encoding=""UTF-8""?>
             string a = BackupService.CreateBackup(oc, bk);
             string b = BackupService.CreateBackup(oc, bk);
             Assert(a != b && Directory.Exists(a) && Directory.Exists(b), "两次备份必须落在不同目录");
+        });
+
+
+        Run("主板型号指纹必填：BoardProduct 为空或仅空白时拒绝（不允许跳过主板锁）", () =>
+        {
+            foreach (var v in new[] { "", "   " })
+            {
+                var p = GoodProfile(); p.BoardProduct = v;
+                Assert(!HardwareGate.EvaluateWindows(p).Allowed, "主板料号为空必须拒绝");
+            }
+        });
+        Run("整套 EFI zip 部署成功：保留目标原序列号、同步 BOOTx64.efi、备份含 BOOTx64.efi.before 且 OC 全量哈希复核", () =>
+        {
+            string t = Path.Combine(tempRoot, "efiinstall1"); string oc = CreateFakeOc(t);
+            byte[] zb = MakeEfiZip(tempRoot, "p1", "C02PAYLOADSN99");
+            string zp = Path.Combine(tempRoot, "p1.zip"); File.WriteAllBytes(zp, zb);
+            string bkRoot = Path.Combine(tempRoot, "bk_efi1");
+            var outc = GitHubEfiDeployService.InstallFromEfiZip(GoodProfile(), zp, oc, bkRoot);
+            var gdoc = PlistHelper.LoadXml(Path.Combine(oc, "config.plist"));
+            var ggen = PlistHelper.ChildValue(PlistHelper.ChildValue(PlistHelper.RootDict(gdoc), "PlatformInfo")!, "Generic")!;
+            Assert(PlistHelper.GetString(ggen, "MLB") == "C02FAKEMLB000001" && PlistHelper.GetString(ggen, "SystemSerialNumber") == "C02FAKESERIAL", "新配置中必须沿用目标原 MLB/SN 序列号而非包内值");
+            Assert(Convert.ToBase64String(Convert.FromBase64String(PlistHelper.ChildValue(ggen, "ROM")!.Value)) == "AgABAgME", "ROM 序列号必须保持为本机原值");
+            Assert(File.ReadAllText(Path.Combine(outc.BackupDir, "OC", "config.plist")).Contains("C02FAKESERIAL"), "备份目录保留原 config.plist 原字节");
+            Assert(File.Exists(Path.Combine(oc, "BOOT_MARKER")), "新 OC 文件应已部署");
+            Assert(File.Exists(Path.Combine(oc, "BOOT_MARKER")), "staged OC 落盘正常");
+            string expectedBootSha = BackupService.Sha256File(Path.Combine(oc, "OpenCore.efi"));
+            string actualBootSha = BackupService.Sha256File(Path.Combine(Path.GetDirectoryName(oc)!, "BOOT", "BOOTx64.efi"));
+            Assert(actualBootSha == expectedBootSha, "BOOTx64.efi 内容应与新 OpenCore.efi 一致");
+            Assert(File.Exists(Path.Combine(outc.BackupDir, "BOOTx64.efi.before")), "备份应含原 BOOTx64.efi");
+            Assert(!File.Exists(Path.Combine(oc, "BOOT_MARKER.tmp")), "无临时垃圾文件");
+        });
+        Run("目标原序列为 REPLACE_YOUR_* 占位时自动本地生成合法序列号并去除全部占位符", () =>
+        {
+            string t = Path.Combine(tempRoot, "efiinstall2"); string oc = CreateFakeOc(t, true, false, "REPLACE_YOUR_SN");
+            // set MLB to placeholder too
+            string cfg = File.ReadAllText(Path.Combine(oc, "config.plist")).Replace("C02FAKEMLB000001", "REPLACE_YOUR_MLB");
+            File.WriteAllText(Path.Combine(oc, "config.plist"), cfg);
+            byte[] zb = MakeEfiZip(tempRoot, "p2", "REPLACE_YOUR_SN");
+            string zp = Path.Combine(tempRoot, "p2.zip"); File.WriteAllBytes(zp, zb);
+            var outc = GitHubEfiDeployService.InstallFromEfiZip(GoodProfile(), zp, oc, Path.Combine(tempRoot, "bk_efi2"));
+            string txt = File.ReadAllText(Path.Combine(oc, "config.plist"));
+            Assert(!txt.Contains("REPLACE_YOUR_"), "部署后不得残留占位符");
+            Assert(txt.Contains("C02") && !txt.Contains("C02PAYLOADSN"), "不得把 zip 内模板占位/伪序列号当成最终序列号");
+        });
+        Run("业务层硬锁：主板料号错误或为空直接调 InstallFromEfiZip / DownloadAndInstall 均抛异常且目标零改动", () =>
+        {
+            string t = Path.Combine(tempRoot, "efilock"); string oc = CreateFakeOc(t);
+            byte[] zb = MakeEfiZip(tempRoot, "lock", "REPLACE_YOUR_SN");
+            string zp = Path.Combine(tempRoot, "lock.zip"); File.WriteAllBytes(zp, zb);
+            string before = HashDirTree(t);
+            var bad1 = GoodProfile(); bad1.BoardProduct = "LNVNB199999";
+            var bad2 = GoodProfile(); bad2.BoardProduct = "";
+            int blocked = 0;
+            try { GitHubEfiDeployService.InstallFromEfiZip(bad1, zp, t, Path.Combine(tempRoot, "lkbk")); } catch (HardwareMismatchException) { blocked++; }
+            try { GitHubEfiDeployService.InstallFromEfiZip(bad2, zp, t, Path.Combine(tempRoot, "lkbk")); } catch (HardwareMismatchException) { blocked++; }
+            try { GitHubEfiDeployService.DownloadAndInstallFromGitHubAsync(bad1, "https://github.com/x/y/releases/tag/v1.0.0", t, Path.Combine(tempRoot, "lkbk")).GetAwaiter().GetResult(); } catch (HardwareMismatchException) { blocked++; }
+            Assert(blocked == 3, "3 个非本机主板调用都应拦截");
+            Assert(HashDirTree(t) == before && !Directory.Exists(Path.Combine(tempRoot, "lkbk")), "目标零改动且无多余备份");
+        });
+        Run("URL 解析与 SHA256SUMS 解析正确且拒绝非 https 外部地址", () =>
+        {
+            var a = GitHubEfiDeployService.ResolveAssetUrls("https://github.com/me/repo/releases/tag/v1.0.0");
+            Assert(a.ZipUrl == "https://github.com/me/repo/releases/download/v1.0.0/" + GitHubEfiDeployService.EfiZipAssetName, "tag URL 转换错误: " + a.ZipUrl);
+            Assert(a.SumsUrl == "https://github.com/me/repo/releases/download/v1.0.0/SHA256SUMS.txt", "sums URL 转换错误");
+            bool threw = false; try { GitHubEfiDeployService.ResolveAssetUrls("http://evil.com/releases/tag/v1"); } catch (ArgumentException) { threw = true; }
+            Assert(threw, "非本机 http 明文地址必须拒绝");
+            string sums = "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789  other.zip\n" +
+                          "1111111122222222333333334444444455555555666666667777777788888888  " + GitHubEfiDeployService.EfiZipAssetName + "\n";
+            Assert(GitHubEfiDeployService.ParseExpectedSha256FromSums(sums, GitHubEfiDeployService.EfiZipAssetName).StartsWith("11111111"), "SHA256SUMS 解析应精确匹配目标文件名");
+        });
+        Run("防 zip-slip：含 ../ 路径穿越条目的压缩包拒绝解压且目标零改动", () =>
+        {
+            string zp = Path.Combine(tempRoot, "slip.zip");
+            using (var fs = File.Open(zp, FileMode.Create)) using (var za = new System.IO.Compression.ZipArchive(fs, System.IO.Compression.ZipArchiveMode.Create))
+            {
+                var e = za.CreateEntry("../evil_pwn.txt"); using var w = new StreamWriter(e.Open()); w.Write("pwn");
+            }
+            string t = Path.Combine(tempRoot, "sliptarget"); string oc = CreateFakeOc(t);
+            string before = HashDirTree(t);
+            bool threw = false; try { GitHubEfiDeployService.InstallFromEfiZip(GoodProfile(), zp, t, Path.Combine(tempRoot, "slipbk")); } catch (InvalidDataException) { threw = true; }
+            Assert(threw && HashDirTree(t) == before && !File.Exists(Path.Combine(tempRoot, "evil_pwn.txt")), "zip-slip 必须拒绝且目标零改动");
+        });
+        Run("端到端 HTTP 下载部署（模拟 GitHub Release）：SHA256SUMS 正确则成功；包被篡改 SHA 不符则拒绝且目标零改动", () =>
+        {
+            byte[] goodZip = MakeEfiZip(tempRoot, "httpgood", "REPLACE_YOUR_SN");
+            byte[] evilZip = MakeEfiZip(tempRoot, "httpevil", "REPLACE_YOUR_SN");
+            // make evilZip distinct bytes by appending a comment byte (still valid zip, different hash)
+            evilZip = evilZip.Concat(new byte[] { 0x00 }).ToArray();
+
+            string sumsGood = BackupServiceShaBytes(goodZip) + "  " + GitHubEfiDeployService.EfiZipAssetName + "\n";
+            string sumsBad = new string('a', 64) + "  " + GitHubEfiDeployService.EfiZipAssetName + "\n";
+
+            int port = 18080 + (Random.Shared.Next(0, 2000));
+            using var listener = new System.Net.HttpListener();
+            listener.Prefixes.Add($"http://127.0.0.1:{port}/");
+            listener.Start();
+
+            // Queue of requests: each download attempt requests sums then zip
+            bool serveGoodSums = true;
+            var serverTask = Task.Run(async () =>
+            {
+                try
+                {
+                    for (int i = 0; i < 4; i++)
+                    {
+                        var ctx = await listener.GetContextAsync();
+                        string path = ctx.Request.Url!.AbsolutePath;
+                        byte[] resp;
+                        string ctype = "application/octet-stream";
+                        if (path.EndsWith("/SHA256SUMS.txt"))
+                        {
+                            resp = System.Text.Encoding.UTF8.GetBytes(serveGoodSums ? sumsGood : sumsBad);
+                            ctype = "text/plain";
+                        }
+                        else
+                        {
+                            resp = goodZip; // return good zip; for bad case checksum expects 64*a so mismatch triggers
+                        }
+                        ctx.Response.ContentType = ctype;
+                        ctx.Response.ContentLength64 = resp.Length;
+                        await ctx.Response.OutputStream.WriteAsync(resp);
+                        ctx.Response.Close();
+                    }
+                }
+                catch { }
+            });
+
+            string baseTagUrl = $"http://127.0.0.1:{port}/owner/repo/releases/download/v1.0.0";
+            string t1 = Path.Combine(tempRoot, "httpt1"); CreateFakeOc(t1);
+            string bk = Path.Combine(tempRoot, "httpbk");
+            var r1 = GitHubEfiDeployService.DownloadAndInstallFromGitHubAsync(GoodProfile(), $"http://127.0.0.1:{port}/owner/repo/releases/tag/v1.0.0", t1, bk).GetAwaiter().GetResult();
+            Assert(r1.BackupDir.Length > 0, "HTTP 正确哈希下载应成功");
+
+            string t2 = Path.Combine(tempRoot, "httpt2"); string oc2 = CreateFakeOc(t2);
+            string before2 = HashDirTree(oc2);
+            serveGoodSums = false;
+            bool mismatchThrew = false;
+            try { GitHubEfiDeployService.DownloadAndInstallFromGitHubAsync(GoodProfile(), baseTagUrl, t2, bk).GetAwaiter().GetResult(); }
+            catch (InvalidDataException) { mismatchThrew = true; }
+            Assert(mismatchThrew, "SHA 不符应抛 InvalidDataException");
+            Assert(HashDirTree(oc2) == before2, "SHA 不符时目标目录必须零改动");
+            listener.Stop();
         });
 
         try { Directory.Delete(tempRoot, true); } catch { }

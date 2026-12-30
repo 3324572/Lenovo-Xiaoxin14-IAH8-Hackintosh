@@ -43,13 +43,10 @@ public static class HardwareGate
         else
             failed.Add($"未找到核显 8086:46A3（当前 PCI: {string.Join(", ", p.GpuPciIds ?? new List<string>())}）");
 
-        if (!string.IsNullOrWhiteSpace(p.BoardProduct))
-        {
-            if (p.BoardProduct.Contains(ExpectedBoard, StringComparison.OrdinalIgnoreCase))
-                passed.Add("主板料号 LNVNB161216 匹配");
-            else
-                failed.Add($"主板料号不是 LNVNB161216（当前: {p.BoardProduct}）");
-        }
+        if (!string.IsNullOrWhiteSpace(p.BoardProduct) && p.BoardProduct.Contains(ExpectedBoard, StringComparison.OrdinalIgnoreCase))
+            passed.Add("主板料号 LNVNB161216 匹配");
+        else
+            failed.Add($"主板料号不是 LNVNB161216 或未读取到（当前: {(string.IsNullOrWhiteSpace(p.BoardProduct) ? "空" : p.BoardProduct)}）——主板料号必须明确匹配，拒绝跳过");
 
         return new GateResult(failed.Count == 0, passed, failed);
     }

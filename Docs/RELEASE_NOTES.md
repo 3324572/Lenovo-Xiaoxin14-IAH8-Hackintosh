@@ -19,3 +19,12 @@
 ## 许可证
 
 原创代码与补丁采用 **MITNC-1.1**（`MIT + No Capture`，非非商业限制，属于 Source-Available 非 OSI 许可证）。第三方驱动与组件遵循其各自原始许可证（详见 `LICENSES/THIRD-PARTY.md` 与 `NOTICE.md`）。
+
+
+## 新增：EFI 自动下载部署专用工具（`WEXGuard-EfiAutoDownloader.exe`）
+
+- 单文件 Windows 程序（自包含 .NET 8，带管理员清单）：在 GitHub Release 页面直接下载 `WEXGuard-EfiAutoDownloader.exe` 后运行。
+- 自动从本 Release 下载 `Lenovo-Xiaoxin14-IAH8-EFI-v1.0.0.zip` 和 `SHA256SUMS.txt`，核对 SHA-256 完全一致后才写入目标 EFI 分区（同时支持选择本地 zip 离线部署）。
+- **主板型号指纹强锁（业务层硬锁）**：要求 LENOVO + 机型 `83BF` + 主板料号 `LNVNB161216`（必填，空值也拒绝）+ CPU `i5-12450H` + 核显 `8086:46A3`。**不锁主板唯一出厂序列号（SN）**，避免售后换同型号主板后无法使用。
+- 部署前完整备份现有 `OC` 与 `BOOTx64.efi`，保留本机原有序列号（原序列号为占位符时才本地随机生成），写入后逐文件 SHA-256 复核，异常自动回滚。
+- 支持 http 下载校验与 zip-slip 防护的端到端自动化测试（CoreTests 全部通过）；WinForms 窗口界面未在真实 Windows 桌面点击实测，请首次使用前确认 ESP 内已有可引导的 OpenCore。

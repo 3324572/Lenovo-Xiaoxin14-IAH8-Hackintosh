@@ -84,6 +84,10 @@ public static class WindowsHardwareProbe
         catch { }
         p.GpuPciIds = gpuIds.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
+        if (string.IsNullOrWhiteSpace(p.BoardProduct))
+        {
+            p.BoardProduct = PsCim("(Get-CimInstance Win32_BaseBoard).Product");
+        }
         if (string.IsNullOrWhiteSpace(p.Manufacturer) || string.IsNullOrWhiteSpace(p.Model))
         {
             // PowerShell CIM fallback if WMI service/provider partially restricted
