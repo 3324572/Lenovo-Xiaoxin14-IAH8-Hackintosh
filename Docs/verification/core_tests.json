@@ -1,0 +1,88 @@
+{
+  "timestamp": "2026-12-30T15:13:02.5497941Z",
+  "framework": ".NET 8.0 (linux x64 CI on VM)",
+  "passed": 20,
+  "failed": 0,
+  "results": [
+    {
+      "name": "Windows \u771F\u673A\u786C\u4EF6\u753B\u50CF\u901A\u8FC7\uFF08LENOVO/83BF/i5-12450H/8086:46A3/LNVNB161216\uFF09",
+      "status": "PASS"
+    },
+    {
+      "name": "\u975E 83BF \u673A\u578B\u62D2\u7EDD\uFF0883BD / 83B7 / 82xx\uFF09",
+      "status": "PASS"
+    },
+    {
+      "name": "\u975E\u8054\u60F3 OEM \u62D2\u7EDD\uFF08\u5373\u4F7F Model \u4F2A\u88C5\u4E3A 83BF \u4F46 Manufacturer \u975E LENOVO\uFF09",
+      "status": "PASS"
+    },
+    {
+      "name": "CPU \u975E i5-12450H \u62D2\u7EDD\uFF08i5-12500H / i7-12700H / i5-1235U / i5-12450H \u7F3A H\uFF09",
+      "status": "PASS"
+    },
+    {
+      "name": "\u6838\u663E PCI \u975E 8086:46A3 \u62D2\u7EDD\uFF08\u5982 8086:46A6 / AMD \u72EC\u663E\uFF09",
+      "status": "PASS"
+    },
+    {
+      "name": "\u4E3B\u677F\u6599\u53F7\u5B58\u5728\u4F46\u975E LNVNB161216 \u62D2\u7EDD",
+      "status": "PASS"
+    },
+    {
+      "name": "macOS \u786C\u4EF6\u95E8\u7981\u901A\u8FC7\uFF08CPU i5-12450H \u002B PCI 8086:46A3\uFF0C\u5FFD\u7565\u88AB spoof \u7684 MacBookPro16,2\uFF09",
+      "status": "PASS"
+    },
+    {
+      "name": "macOS \u786C\u4EF6\u95E8\u7981\u62D2\u7EDD\u9519 CPU \u6216\u9519 GPU PCI ID",
+      "status": "PASS"
+    },
+    {
+      "name": "OcPaths \u89E3\u6790\u4E09\u79CD\u8DEF\u5F84\u5F62\u6001\u5E76\u62D2\u7EDD\u975E EFI \u76EE\u5F55",
+      "status": "PASS"
+    },
+    {
+      "name": "\u4E1A\u52A1\u5C42\u786C\u9501\uFF1A\u975E\u672C\u673A\u76F4\u63A5\u8C03\u7528 InstallKext/\u56DE\u9000/\u5E8F\u5217\u53F7\u63A5\u53E3\u5168\u90E8\u629B\u5F02\u5E38\u4E14\u76EE\u6807\u96F6\u6539\u52A8",
+      "status": "PASS"
+    },
+    {
+      "name": "\u62D2\u7EDD\u5199\u5165\u65F6\u7ED9\u975E WhateverXe \u8EAB\u4EFD\u7684 kext \u6216 Mach-O \u9B54\u6570\u9519\u8BEF\u6587\u4EF6",
+      "status": "PASS"
+    },
+    {
+      "name": "\u51B2\u7A81\u4FDD\u62A4\uFF1A\u76EE\u6807 config \u542F\u7528\u4E86 WhateverGreen \u65F6\u62D2\u7EDD\u5B89\u88C5\u9A71\u52A8",
+      "status": "PASS"
+    },
+    {
+      "name": "\u9A71\u52A8\u5B89\u88C5\u5F80\u8FD4\uFF1A\u9ED8\u8BA4\u53EA\u6362 WhateverXe.kext\uFF0C\u5907\u4EFD manifest \u7CBE\u786E\uFF0Cconfig \u4E0E\u5E8F\u5217\u53F7\u9010\u5B57\u8282\u672A\u52A8",
+      "status": "PASS"
+    },
+    {
+      "name": "\u4E00\u952E\u56DE\u9000\u5230\u5185\u5D4C\u5B98\u65B9\u539F\u7248 WhateverXe 0.9.0 \u771F\u5B9E\u54C8\u5E0C 3f5af800\u2026 \u7CBE\u786E\u5339\u914D",
+      "status": "PASS"
+    },
+    {
+      "name": "\u5185\u5D4C\u4E91\u7F16\u8BD1\u8865\u4E01\u9A71\u52A8\u5B89\u88C5\u54C8\u5E0C\u7CBE\u786E\u4E3A 2c2c65cd\u2026",
+      "status": "PASS"
+    },
+    {
+      "name": "\u5907\u4EFD\u2192\u7834\u574F\u2192\u6062\u590D\uFF1A\u6062\u590D\u540E\u6574\u4E2A OC \u76EE\u5F55\u54C8\u5E0C\u6811\u4E0E\u6700\u521D\u5B8C\u5168\u4E00\u81F4",
+      "status": "PASS"
+    },
+    {
+      "name": "\u5BFC\u5165\u5916\u90E8\u88F8\u4E8C\u8FDB\u5236\u6587\u4EF6\u81EA\u52A8\u5C01\u88C5\u6210\u5B8C\u6574 kext \u4E14 SHA \u4E00\u81F4\uFF08\u6A21\u62DF\u7B14\u8BB0\u672C\u771F\u673A\u4E8C\u8FDB\u5236\u5BFC\u5165\uFF09",
+      "status": "PASS"
+    },
+    {
+      "name": "ProbeCandidateDrivers \u81EA\u52A8\u8BC6\u522B\u4F18\u5148\u7EA7\uFF08\u7B14\u8BB0\u672C\u771F\u673A\u5DF2\u9A8C\u8BC1\u54C8\u5E0C\u4F18\u5148\u4E8E\u5B98\u65B9/\u672A\u77E5\uFF09",
+      "status": "PASS"
+    },
+    {
+      "name": "\u672C\u5730\u751F\u6210\u5E8F\u5217\u53F7\uFF1A\u683C\u5F0F\u5408\u6CD5\uFF08MLB 17\u4F4D / SN 12\u4F4D / UUID v4 / ROM \u5355\u64AD\u672C\u5730\u4F4D\uFF09\u4E14\u4E0D\u7834\u574F plist \u5176\u4ED6\u952E\u3001\u5199\u524D\u81EA\u52A8\u5907\u4EFD",
+      "status": "PASS"
+    },
+    {
+      "name": "\u540C\u4E00\u79D2\u5185\u8FDE\u7EED\u4E24\u6B21\u5907\u4EFD\u76EE\u5F55\u540D\u4E0D\u51B2\u7A81\u3001\u4E0D\u8986\u76D6",
+      "status": "PASS"
+    }
+  ]
+}

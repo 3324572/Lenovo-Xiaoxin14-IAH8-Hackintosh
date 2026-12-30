@@ -1,0 +1,14 @@
+.DS_Store
+__pycache__/
+*.pyc
+*.o
+*.su
+*.tmp
+*.log.tmp
+ManagerApp/**/bin/
+ManagerApp/**/obj/
+ManagerApp/dist/
+Release/
+.build/
+_sync_private/
+*.ps1.bak

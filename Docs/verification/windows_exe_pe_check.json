@@ -1,0 +1,16 @@
+{
+  "file": "WEXGuard-Manager.exe",
+  "sha256": "98d528088118f6cbcbb4cfd4b93e04c194fb44a2281cd76a8ce58942da1d442a",
+  "size_bytes": 163636857,
+  "pe_machine": "0x8664",
+  "pe_opt_magic": "0x20b",
+  "subsystem": "2 (Windows GUI)",
+  "manifest_requireAdministrator": true,
+  "embedded_kext_sha256": [
+    "2c2c65cd7578e5985af3c8d73329a806092c16d1b8cc0fd4eee9bd219455a282",
+    "3f5af800b8dab5b435e56da0bfdce9f4dcf39cc117ddb330107904f715948989"
+  ],
+  "verified_inside_final_exe_bytes": true,
+  "winforms_gui_runtime_tested_on_windows_desktop": false,
+  "note": "PE 头、管理员清单、内嵌官方与补丁 kext 哈希均直接从最终 exe 字节验证通过；窗口点击行为未在真实 Windows 桌面实测。"
+}

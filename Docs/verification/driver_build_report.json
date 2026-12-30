@@ -1,0 +1,17 @@
+{
+  "WhateverXe": {
+    "size": 1820756,
+    "sha256": "2c2c65cd7578e5985af3c8d73329a806092c16d1b8cc0fd4eee9bd219455a282",
+    "reloc_counts": "local=346 ext_data=310 ext_branch=7726 total=8382",
+    "undef_diff_vs_official": "396 vs 396, missing=0, extra=0"
+  },
+  "AppleIntelTGLCompat": {
+    "size": 22708,
+    "sha256": "fb08ab4e4a76a4782e47db0fdf42bd9d804ba5557ab1dc1d02ba4af3d85add99",
+    "reloc_counts": "local=66 ext_data=5 ext_branch=23 total=94",
+    "undef_diff_vs_official": "15 vs 15, missing=0, extra=0"
+  },
+  "reproducibility_two_clean_builds_byte_identical": true,
+  "deterministic_lc_uuid": "LC_UUID payload zeroed (16 zero bytes) in make_official_kext.py so random link UUID cannot change output hash",
+  "verification_method": "OpenCore Link.c relocation prelink simulation + exact Mach-O 6-LC structure + undefined symbol set equality vs official Release binaries. Not boot-tested on real laptop hardware."
+}

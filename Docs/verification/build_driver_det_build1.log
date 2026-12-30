@@ -1,0 +1,21 @@
+kern_firmware.cpp: 5 warning(s), first: /home/user/Doubao/chats/38461987645554434/.build_work/src_guard/WhateverXe/kern_display13_fb_irq.hpp:100:6: warning: misleading indentation; statement is not part of the previous 'for' [-Wmisleading-indentation]
+kern_host.cpp: 5 warning(s), first: /home/user/Doubao/chats/38461987645554434/.build_work/src_guard/WhateverXe/kern_display13_fb_irq.hpp:100:6: warning: misleading indentation; statement is not part of the previous 'for' [-Wmisleading-indentation]
+kern_start.cpp: 5 warning(s), first: /home/user/Doubao/chats/38461987645554434/.build_work/src_guard/WhateverXe/kern_display13_fb_irq.hpp:100:6: warning: misleading indentation; statement is not part of the previous 'for' [-Wmisleading-indentation]
+kern_xe.cpp: 8 warning(s), first: /home/user/Doubao/chats/38461987645554434/.build_work/src_guard/WhateverXe/kern_display13_fb_irq.hpp:100:6: warning: misleading indentation; statement is not part of the previous 'for' [-Wmisleading-indentation]
+boot stack check passed
+raw segments: [('__TEXT', '0x0', '0x0', '0x197000', '0x197000'), ('__DATA', '0x197000', '0x197000', '0x7000', '0x76e000'), ('__LINKEDIT', '0x905000', '0x19e000', '0x36c78', '0x37000')]
+rebases=446 binds=311 lazy_binds=100 raw_syms=2382 indirectsymoff=0x1b1fa0
+stub slots mapped: 100
+OK -> /home/user/Doubao/chats/38461987645554434/.build_work/det_build1/WhateverXe/WhateverXe.kext/Contents/MacOS/WhateverXe: 1820756B, nlist=1043 (def=647, undef=396), local=346, ext_data=310, ext_branch=7726, skipped_local=0
+Official undefined syms: 396, ours: 396, missing vs official: 0, extra vs official: 0
+Prelink simulation: applied 346 local + 310 ext-data + 7726 ext-branch = 8382 relocs, unique write slots: 8382
+VERIFY PASSED: 6-LC MH_KEXT_BUNDLE, all relocation arithmetic and branch targets exact.
+Built & verified: /home/user/Doubao/chats/38461987645554434/.build_work/det_build1/WhateverXe/WhateverXe.kext/Contents/MacOS/WhateverXe
+raw segments: [('__TEXT', '0x0', '0x0', '0x3000', '0x3000'), ('__DATA_CONST', '0x3000', '0x3000', '0x1000', '0x1000'), ('__DATA', '0x4000', '0x4000', '0x1000', '0x1000'), ('__LINKEDIT', '0x5000', '0x5000', '0xd28', '0x1000')]
+rebases=76 binds=6 lazy_binds=10 raw_syms=48 indirectsymoff=0x5700
+stub slots mapped: 10
+OK -> /home/user/Doubao/chats/38461987645554434/.build_work/det_build1/AppleIntelTGLCompat/AppleIntelTGLCompat.kext/Contents/MacOS/AppleIntelTGLCompat: 22708B, nlist=31 (def=16, undef=15), local=66, ext_data=5, ext_branch=23, skipped_local=0
+Official undefined syms: 15, ours: 15, missing vs official: 0, extra vs official: 0
+Prelink simulation: applied 66 local + 5 ext-data + 23 ext-branch = 94 relocs, unique write slots: 94
+VERIFY PASSED: 6-LC MH_KEXT_BUNDLE, all relocation arithmetic and branch targets exact.
+Built & verified: /home/user/Doubao/chats/38461987645554434/.build_work/det_build1/AppleIntelTGLCompat/AppleIntelTGLCompat.kext/Contents/MacOS/AppleIntelTGLCompat

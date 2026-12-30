@@ -1,0 +1,40 @@
+--- a/WhateverXe/kern_xe.cpp
++++ b/WhateverXe/kern_xe.cpp
+@@ -1,3 +1,4 @@
++#include "kern_wex_linear_guard.hpp"
+ #include "kern_display13_color.hpp"
+ #include <mach/clock.h>
+ #include <IOKit/IOMessage.h>
+@@ -9246,6 +9247,8 @@
+     return result;
+ }
+ 
++namespace WEXLinearGuard { State gState{}; }
++
+ bool XE::prepareDisplay13BootScanout(IOPCIDevice *pci) {
+     if(!display13BootReady || !xelpDisplay13Device(pci) || !xelpMemoryMatches(pci) ||
+        !(pci->configRead16(4)&2))return false;
+@@ -9259,6 +9262,7 @@
+         void write(uint32_t reg,uint32_t value){*reinterpret_cast<volatile uint32_t *>(base+reg)=value;}
+         void delay(){IODelay(100);}
+     } io{reinterpret_cast<volatile uint8_t *>(map->getVirtualAddress()),map->getLength()};
++    WEXLinearGuard::wexConsGuardCaptureMMIO(io.base, io.bytes);
+     const bool mapped=io.base && io.bytes==0x1000000;
+     if(adlnOutputWiring.dsi) {
+         // Preserve the DSI GOP exactly. Native power/path adoption follows;
+@@ -21452,6 +21456,7 @@
+ // Per-thread slots span the synchronous gamma call; publication is after it has
+ // returned and released its native register lock. Upload and readback stay separate.
+ void XE::wrapTGLRegisterWrite(void *access, unsigned long reg, uint32_t value) {
++    value = WEXLinearGuard::wexGuardPlaneWriteMMIO(access, static_cast<uint32_t>(reg), value);
+ 	if (callbackXE->tglActive && callbackXE->tglComboPLLFractionCaller &&
+ 		reinterpret_cast<uintptr_t>(__builtin_return_address(0)) == callbackXE->tglComboPLLFractionCaller) {
+ 		auto ctl = static_cast<uint8_t *>(callbackXE->tglObservationController);
+@@ -21534,6 +21539,7 @@
+ }
+ 
+ void XE::wrapTGLFastRegisterWrite(void *access, unsigned long reg, uint32_t value) {
++    value = WEXLinearGuard::wexGuardPlaneWriteMMIO(access, static_cast<uint32_t>(reg), value);
+ 	tglProgramRecord(access, reg, value, 1, __builtin_return_address(0));
+ 	tglStreamAck(access, reg, value, 1, __builtin_return_address(0));
+ 	auto irq=reg==0x190010 ? tglFBIRQBegin(0,callbackXE->tglObservationController,value,

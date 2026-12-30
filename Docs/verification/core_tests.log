@@ -1,0 +1,21 @@
+PASS: Windows 真机硬件画像通过（LENOVO/83BF/i5-12450H/8086:46A3/LNVNB161216）
+PASS: 非 83BF 机型拒绝（83BD / 83B7 / 82xx）
+PASS: 非联想 OEM 拒绝（即使 Model 伪装为 83BF 但 Manufacturer 非 LENOVO）
+PASS: CPU 非 i5-12450H 拒绝（i5-12500H / i7-12700H / i5-1235U / i5-12450H 缺 H）
+PASS: 核显 PCI 非 8086:46A3 拒绝（如 8086:46A6 / AMD 独显）
+PASS: 主板料号存在但非 LNVNB161216 拒绝
+PASS: macOS 硬件门禁通过（CPU i5-12450H + PCI 8086:46A3，忽略被 spoof 的 MacBookPro16,2）
+PASS: macOS 硬件门禁拒绝错 CPU 或错 GPU PCI ID
+PASS: OcPaths 解析三种路径形态并拒绝非 EFI 目录
+PASS: 业务层硬锁：非本机直接调用 InstallKext/回退/序列号接口全部抛异常且目标零改动
+PASS: 拒绝写入时给非 WhateverXe 身份的 kext 或 Mach-O 魔数错误文件
+PASS: 冲突保护：目标 config 启用了 WhateverGreen 时拒绝安装驱动
+PASS: 驱动安装往返：默认只换 WhateverXe.kext，备份 manifest 精确，config 与序列号逐字节未动
+PASS: 一键回退到内嵌官方原版 WhateverXe 0.9.0 真实哈希 3f5af800… 精确匹配
+PASS: 内嵌云编译补丁驱动安装哈希精确为 2c2c65cd…
+PASS: 备份→破坏→恢复：恢复后整个 OC 目录哈希树与最初完全一致
+PASS: 导入外部裸二进制文件自动封装成完整 kext 且 SHA 一致（模拟笔记本真机二进制导入）
+PASS: ProbeCandidateDrivers 自动识别优先级（笔记本真机已验证哈希优先于官方/未知）
+PASS: 本地生成序列号：格式合法（MLB 17位 / SN 12位 / UUID v4 / ROM 单播本地位）且不破坏 plist 其他键、写前自动备份
+PASS: 同一秒内连续两次备份目录名不冲突、不覆盖
+SUMMARY: passed=20 failed=0

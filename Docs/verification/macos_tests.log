@@ -1,0 +1,14 @@
+PASS: ioreg 解析 vendor-id/device-id 小端转换并正确配对
+PASS: macOS 硬件门禁正反例（不依赖 hw.model spoof）
+PASS: 业务层硬门禁：绕过 UI 直接调安装接口非本机拒绝且目标零改动
+PASS: 拒绝错误 bundle id 和误选 Windows PE 文件（非 Mach-O）
+PASS: config 启用 WhateverGreen 时拒绝安装并保证目录未动
+PASS: 安装内置官方回退包：真实哈希精确匹配且 config 逐字节不动
+PASS: 安装内置交叉编译补丁包：哈希精确为 2c2c65cd…
+PASS: 外部裸二进制自动封装 kext 并导入（哈希一致）
+PASS: OC 备份→替换→恢复往返，整棵目录逐字节恢复
+PASS: 备份被篡改时恢复前 manifest 校验拦截
+PASS: 序列号本地生成：plistlib 写回回读合法、原配置备份完整
+PASS: Zip 解压防目录穿越（Zip Slip）安全测试
+PASS: .app Info.plist 与启动脚本可执行权限
+SUMMARY: passed=13 failed=0

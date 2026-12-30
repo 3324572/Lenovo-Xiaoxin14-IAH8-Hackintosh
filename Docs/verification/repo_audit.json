@@ -1,0 +1,357 @@
+{
+  "passed": 28,
+  "failed": 0,
+  "wex_binary_sha256_in_efi": "2c2c65cd7578e5985af3c8d73329a806092c16d1b8cc0fd4eee9bd219455a282",
+  "kext_inventory": [
+    {
+      "bundle_path": "Lilu.kext",
+      "enabled": true,
+      "bundle_id": "as.vit9696.Lilu",
+      "version": "1.7.2",
+      "executable": "Lilu"
+    },
+    {
+      "bundle_path": "AMFIAnchor.kext",
+      "enabled": true,
+      "bundle_id": "org.b00t0x.AMFIAnchor",
+      "version": "0.1.2",
+      "executable": "AMFIAnchor"
+    },
+    {
+      "bundle_path": "AMFIAnchorInjector.kext",
+      "enabled": true,
+      "bundle_id": "org.b00t0x.AMFIAnchorInjector",
+      "version": "1.0.0",
+      "executable": null
+    },
+    {
+      "bundle_path": "IOSkywalkFamily.kext",
+      "enabled": true,
+      "bundle_id": "com.apple.iokit.IOSkywalkFamily",
+      "version": "1.0",
+      "executable": "IOSkywalkFamily"
+    },
+    {
+      "bundle_path": "IO80211FamilyLegacy.kext",
+      "enabled": true,
+      "bundle_id": "com.apple.iokit.IO80211FamilyLegacy",
+      "version": "12.0",
+      "executable": "IO80211FamilyLegacy"
+    },
+    {
+      "bundle_path": "AMFIPass.kext",
+      "enabled": true,
+      "bundle_id": "com.dhinakg.AMFIPass",
+      "version": "1.4.1",
+      "executable": "AMFIPass"
+    },
+    {
+      "bundle_path": "AirPort_RTW89.kext",
+      "enabled": true,
+      "bundle_id": "com.rtw89.driver",
+      "version": "0.8.5",
+      "executable": "AirPort_RTW89"
+    },
+    {
+      "bundle_path": "AirPort_RTW89.kext/Contents/PlugIns/AirPortRTW89Front.kext",
+      "enabled": true,
+      "bundle_id": "com.rtw89.front",
+      "version": "0.8.5",
+      "executable": "AirPortRTW89Front"
+    },
+    {
+      "bundle_path": "WhateverXe.kext",
+      "enabled": true,
+      "bundle_id": "org.b00t0x.WhateverXe",
+      "version": "0.9.0",
+      "executable": "WhateverXe"
+    },
+    {
+      "bundle_path": "AppleALC.kext",
+      "enabled": true,
+      "bundle_id": "as.vit9696.AppleALC",
+      "version": "1.9.8",
+      "executable": "AppleALC"
+    },
+    {
+      "bundle_path": "RealtekBluetoothFirmware.kext",
+      "enabled": true,
+      "bundle_id": "com.realtek.RealtekBluetoothFirmware",
+      "version": "1.0.3",
+      "executable": "RealtekBluetoothFirmware"
+    },
+    {
+      "bundle_path": "BlueToolFixup.kext",
+      "enabled": true,
+      "bundle_id": "as.acidanthera.BlueToolFixup",
+      "version": "2.7.2",
+      "executable": "BlueToolFixup"
+    },
+    {
+      "bundle_path": "RealtekBTPatcher.kext",
+      "enabled": false,
+      "bundle_id": "com.realtek.RealtekBTPatcher",
+      "version": "1.0.3",
+      "executable": "RealtekBTPatcher"
+    },
+    {
+      "bundle_path": "BrightnessKeys.kext",
+      "enabled": true,
+      "bundle_id": "as.acidanthera.BrightnessKeys",
+      "version": "1.0.3",
+      "executable": "BrightnessKeys"
+    },
+    {
+      "bundle_path": "ECEnabler.kext",
+      "enabled": true,
+      "bundle_id": "com.1Revenger1.ECEnabler",
+      "version": "1.0.6",
+      "executable": "ECEnabler"
+    },
+    {
+      "bundle_path": "NVMeFix.kext",
+      "enabled": true,
+      "bundle_id": "org.acidanthera.NVMeFix",
+      "version": "1.1.3",
+      "executable": "NVMeFix"
+    },
+    {
+      "bundle_path": "RestrictEvents.kext",
+      "enabled": true,
+      "bundle_id": "as.vit9696.RestrictEvents",
+      "version": "1.1.6",
+      "executable": "RestrictEvents"
+    },
+    {
+      "bundle_path": "VirtualSMC.kext",
+      "enabled": true,
+      "bundle_id": "as.vit9696.VirtualSMC",
+      "version": "1.3.8",
+      "executable": "VirtualSMC"
+    },
+    {
+      "bundle_path": "SMCBatteryManager.kext",
+      "enabled": true,
+      "bundle_id": "ru.usrsse2.SMCBatteryManager",
+      "version": "1.3.8",
+      "executable": "SMCBatteryManager"
+    },
+    {
+      "bundle_path": "SMCProcessor.kext",
+      "enabled": true,
+      "bundle_id": "as.vit9696.SMCProcessor",
+      "version": "1.3.8",
+      "executable": "SMCProcessor"
+    },
+    {
+      "bundle_path": "SMCSuperIO.kext",
+      "enabled": true,
+      "bundle_id": "ru.joedm.SMCSuperIO",
+      "version": "1.3.8",
+      "executable": "SMCSuperIO"
+    },
+    {
+      "bundle_path": "VoodooI2C.kext",
+      "enabled": true,
+      "bundle_id": "com.alexandred.VoodooI2C",
+      "version": "2.9.1",
+      "executable": "VoodooI2C"
+    },
+    {
+      "bundle_path": "VoodooI2CHID.kext",
+      "enabled": true,
+      "bundle_id": "com.alexandred.VoodooI2CHID",
+      "version": "1.0",
+      "executable": "VoodooI2CHID"
+    },
+    {
+      "bundle_path": "VoodooPS2Controller.kext",
+      "enabled": true,
+      "bundle_id": "as.acidanthera.voodoo.driver.PS2Controller",
+      "version": "2.3.7",
+      "executable": "VoodooPS2Controller"
+    },
+    {
+      "bundle_path": "XHCI-unsupported.kext",
+      "enabled": true,
+      "bundle_id": "org.rehabman.injector.XHCI.unsupported",
+      "version": "0.9.2",
+      "executable": null
+    },
+    {
+      "bundle_path": "RealtekCardReader.kext",
+      "enabled": true,
+      "bundle_id": "science.firewolf.rtsx",
+      "version": "0.9.8",
+      "executable": "RealtekCardReader"
+    },
+    {
+      "bundle_path": "RealtekCardReaderFriend.kext",
+      "enabled": true,
+      "bundle_id": "science.firewolf.rtsf",
+      "version": "1.0.5",
+      "executable": "RealtekCardReaderFriend"
+    }
+  ],
+  "checks": [
+    {
+      "check": "OpenCore.efi 与 BOOTx64.efi 存在且非空",
+      "status": "PASS",
+      "detail": "OpenCore=626688B"
+    },
+    {
+      "check": "OpenCore.efi 为官方 1.0.8 原版哈希",
+      "status": "PASS",
+      "detail": "9ef21f9d846a992c030fa5858736a6d9efa70a3b4ad88b8d747338bb457b14d4"
+    },
+    {
+      "check": "config.plist 可被 plistlib 解析",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "SecureBootModel=Disabled（AirPort_RTW89 官方要求）",
+      "status": "PASS",
+      "detail": "Disabled"
+    },
+    {
+      "check": "Vault=Optional（未签名 vault 不被拒绝启动）",
+      "status": "PASS",
+      "detail": "Optional"
+    },
+    {
+      "check": "PickerMode=External 且 HideAuxiliary=False（保留 Recovery/Reset NVRAM）",
+      "status": "PASS",
+      "detail": "External"
+    },
+    {
+      "check": "boot-args 含 -allow3d 与 -disablegfxfirmware（WhateverXe 必需）",
+      "status": "PASS",
+      "detail": "-igfxdvmt -no_compat_check -vi2c-force-polling -lilubetaall -amfipassbeta -allow3d -disablegfxfirmware"
+    },
+    {
+      "check": "boot-args 不含 -yTileDisable（Alder Lake 自动平铺不干扰）",
+      "status": "PASS",
+      "detail": "-igfxdvmt -no_compat_check -vi2c-force-polling -lilubetaall -amfipassbeta -allow3d -disablegfxfirmware"
+    },
+    {
+      "check": "Kernel/Add 共 27 项全部路径/plist/可执行文件合法且 codeless 项 ExecutablePath 为空",
+      "status": "PASS",
+      "detail": []
+    },
+    {
+      "check": "Kernel.Add 顺序同时满足 AMFIAnchor 链与 AirPort_RTW89 链",
+      "status": "PASS",
+      "detail": "Lilu=0 AMFIAnchor=1 Inj=2 Skywalk=3 Legacy=4 AMFIPass=5 RTW89=6 Front=7 WEX=8"
+    },
+    {
+      "check": "冲突/不适用组件未启用: WhateverGreen.kext",
+      "status": "PASS",
+      "detail": "目录存在=False, 启用=False"
+    },
+    {
+      "check": "冲突/不适用组件未启用: NootedGreen.kext",
+      "status": "PASS",
+      "detail": "目录存在=False, 启用=False"
+    },
+    {
+      "check": "冲突/不适用组件未启用: SimpleHDA.kext",
+      "status": "PASS",
+      "detail": "目录存在=False, 启用=False"
+    },
+    {
+      "check": "冲突/不适用组件未启用: RealtekBluetoothInjector.kext",
+      "status": "PASS",
+      "detail": "目录存在=False, 启用=False"
+    },
+    {
+      "check": "冲突/不适用组件未启用: CpuTopologyRebuild.kext",
+      "status": "PASS",
+      "detail": "目录存在=False, 启用=False"
+    },
+    {
+      "check": "Kernel.Block 含已启用的 IOSkywalkFamily Exclude 规则",
+      "status": "PASS",
+      "detail": "23.0.0"
+    },
+    {
+      "check": "ACPI/Add 10 项文件存在、SSDT 签名/长度/校验和通过，真机专用占位表均禁用",
+      "status": "PASS",
+      "detail": {
+        "bad": [],
+        "enabled": [
+          "SSDT-ALS0.aml",
+          "SSDT-EC.aml",
+          "SSDT-MCHC.aml",
+          "SSDT-PLUG-ALT.aml",
+          "SSDT-PNLF.aml",
+          "SSDT-SBUS.aml",
+          "SSDT-USBX.aml",
+          "SSDT-XOSI.aml"
+        ],
+        "disabled": [
+          "SSDT-RTCAWAC.aml",
+          "SSDT-USB-Reset.aml"
+        ]
+      }
+    },
+    {
+      "check": "UEFI.Drivers 已启用的 5 个驱动文件全部存在",
+      "status": "PASS",
+      "detail": []
+    },
+    {
+      "check": "EFI 内 WhateverXe 不是已知的卡死坏版哈希",
+      "status": "PASS",
+      "detail": "2c2c65cd7578e5985af3c8d73329a806092c16d1b8cc0fd4eee9bd219455a282"
+    },
+    {
+      "check": "官方回退包放在 EFI/ 之外且内部二进制精确为官方 3f5af800…",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "config.plist 序列号为明确占位符（不含真实 SN/MLB）",
+      "status": "PASS",
+      "detail": {
+        "SN": "REPLACE_YOUR_SN",
+        "MLB": "REPLACE_YOUR_MLB"
+      }
+    },
+    {
+      "check": "全仓库（含二进制与文本）真实 SN/MLB/UUID/ROM 隐私扫描 0 命中",
+      "status": "PASS",
+      "detail": []
+    },
+    {
+      "check": "必需文件存在: README.md",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "必需文件存在: README_EN.md",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "必需文件存在: NOTICE.md",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "必需文件存在: LICENSE",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "必需文件存在: LICENSES/MITNC-1.1.txt",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "必需文件存在: .gitignore",
+      "status": "PASS",
+      "detail": ""
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>WEXGuard.Core</AssemblyName>
+    <RootNamespace>WEXGuard.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\OfficialWhateverXe090.zip" LogicalName="OfficialWhateverXe090.zip" />
+    <EmbeddedResource Include="Assets\PatchedWexGuardKext.zip" LogicalName="PatchedWexGuardKext.zip" />
+  </ItemGroup>
+</Project>
