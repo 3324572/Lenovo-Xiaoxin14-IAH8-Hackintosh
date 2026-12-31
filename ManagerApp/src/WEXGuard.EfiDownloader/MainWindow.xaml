@@ -322,6 +322,7 @@
                                         <TextBlock Text="去掉版本号" FontSize="14" FontWeight="SemiBold" Foreground="#1B2432"/>
                                         <TextBlock Text="菜单底部不再显示版本号，其他设置不变。" TextWrapping="Wrap" Foreground="{StaticResource TextMuted}" FontSize="12.5" Margin="0,4,0,0"/>
                                     </StackPanel>
+                                    <Border x:Name="TagStrip" Visibility="Collapsed"><TextBlock x:Name="TagStripTxt" Text=""/></Border>
 
                                 </Grid>
                             </Border>
