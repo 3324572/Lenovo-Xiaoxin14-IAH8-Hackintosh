@@ -268,11 +268,11 @@
                 <Grid x:Name="Page2" Visibility="Collapsed">
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
-                            <TextBlock Text="下载地址" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
-                            <TextBlock Text="填 GitHub 的 Release 页面地址或 zip 链接都可以。文件只下载到电脑里，不会写进硬盘。" TextWrapping="Wrap" Foreground="{StaticResource TextMuted}" FontSize="12.5" Margin="0,0,0,12"/>
-                            <TextBox x:Name="TxtUrl" Style="{StaticResource CleanTextBox}" Margin="0,0,0,12"/>
+                            <TextBlock Text="自动下载安装文件" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                            <TextBlock Text="进入这一步会自动从本项目的 GitHub 发布页下载 EFI 压缩包，并核对官方 SHA-256 哈希。下载只保存在电脑缓存里，确认前不会写入硬盘。" TextWrapping="Wrap" Foreground="{StaticResource TextMuted}" FontSize="12.5" Margin="0,0,0,12"/>
+                            <TextBox x:Name="TxtUrl" Visibility="Collapsed"/>
                             <WrapPanel Margin="0,0,0,10">
-                                <Button x:Name="BtnDownload" Content="下载并校验文件" Style="{StaticResource PrimaryBtn}" Click="BtnDownload_Click" Margin="0,0,12,6"/>
+                                <Button x:Name="BtnDownload" Content="重新下载" Style="{StaticResource PrimaryBtn}" Click="BtnDownload_Click" Margin="0,0,12,6"/>
                                 <Button x:Name="BtnPickLocal" Content="选择本地 zip 文件" Style="{StaticResource BaseButton}" Click="BtnPickLocal_Click" Margin="0,0,12,6"/>
                                 <TextBlock Text="如果已经下载过压缩包，可以直接选本地文件" Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="6,0,0,6"/>
                             </WrapPanel>
@@ -280,7 +280,7 @@
                             <Border x:Name="DlCard" Background="#F8FAFC" BorderBrush="#E3E8EF" BorderThickness="1" CornerRadius="8" Padding="14,12" MinHeight="110">
                                 <Grid>
                                     <Border x:Name="DlAccent" Width="3" HorizontalAlignment="Left" Background="#0067C0" CornerRadius="2" Margin="0,0,12,0"/>
-                                    <TextBlock x:Name="LblDl" Text="还没有下载文件。输入地址下载，或者选择本地已有的压缩包。" TextWrapping="Wrap" Margin="14,0,0,0" FontSize="13" Foreground="#1E293B" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="LblDl" Text="进入这一步会自动开始下载。如果下载没成功，可以点上面的重新下载，或者选电脑里已经下载好的压缩包。" TextWrapping="Wrap" Margin="14,0,0,0" FontSize="13" Foreground="#1E293B" VerticalAlignment="Center"/>
                                 </Grid>
                             </Border>
                         </StackPanel>

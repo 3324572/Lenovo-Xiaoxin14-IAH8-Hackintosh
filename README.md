@@ -190,7 +190,14 @@ python3 Scripts/build_driver.py \
 
 ---
 
-## 八、发布到 GitHub 与创建 Release
+## 八、GitHub 发布页与 Release
+
+官方发布页：**https://github.com/3324572/Lenovo-Xiaoxin14-IAH8-Hackintosh/releases/tag/v1.0.0**
+
+下载器已内置上述发布页地址，进入第 2 步会自动下载 `Lenovo-Xiaoxin14-IAH8-EFI-v1.0.0.zip` 并按 `SHA256SUMS.txt` 核对哈希，不需要手动填写链接。
+
+<details><summary>维护者重新打包发布命令（点击展开）</summary>
+
 
 本仓库已在本地完成 `git init` 与首次提交（或按 `Tools/prepare-release.sh` 打包）。
 
@@ -200,7 +207,8 @@ python3 Scripts/build_driver.py \
    bash Tools/push_to_github.sh
    ```
    - 未登录时脚本会自动启动 `gh auth login` 设备码流程：终端显示一个 8 位临时 code，你打开 `https://github.com/login/device` 输入即可（只需一次，30 秒完成）。
-   - 默认创建 **Public** 仓库 `Lenovo-Xiaoxin14-IAH8-Hackintosh`（可通过第一个参数改仓库名），把 `LICENSE` 版权署名自动替换为你的 GitHub 用户名，推送主分支，并创建 `v1.0.0` Release 上传全部 zip 和 `SHA256SUMS.txt`。
+   - 默认创建 **Public** 仓库 `Lenovo-Xiaoxin14-IAH8-Hackintosh`（可通过第一个参数改仓库名），推送主分支，并创建 `v1.0.0` Release 上传全部 zip 和 `SHA256SUMS.txt`。
+</details>
    - 也可设置环境变量 `GH_TOKEN`（带 `repo` 权限的 Personal Access Token）供脚本非交互执行。
 
 ---

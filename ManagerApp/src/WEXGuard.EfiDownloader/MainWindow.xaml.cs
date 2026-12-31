@@ -35,6 +35,7 @@ public partial class MainWindow : Window
     private string _backupDir = "";
     private List<string> _auxChanges = new();
     private bool _auxHidden;
+    private bool _autoDownloadTried;
     private MacOsProbeResult? _macProbe;
     private List<EspHelper.EspPartitionInfo> _parts = new();
 
@@ -49,7 +50,6 @@ public partial class MainWindow : Window
         Loaded += (s, e) =>
         {
             TxtUrl.Text = GitHubEfiDeployService.DefaultGithubInput;
-            try { if (File.Exists(SavedUrlFile)) { string saved = File.ReadAllText(SavedUrlFile).Trim(); if (saved.Length > 0 && !saved.Contains("替换为你的GitHub用户名")) TxtUrl.Text = saved; } } catch { }
             UpdateOptVisual();
             RefreshHardware();
             ShowStep(1);
@@ -122,7 +122,13 @@ public partial class MainWindow : Window
             _ => "现在可以关闭这个窗口了"
         };
         if (s == 5) BuildSummary();
+            if (s == 2 && !_busy && _verifiedZip == null && !_autoDownloadTried)
+        {
+            _autoDownloadTried = true;
+            Dispatcher.BeginInvoke(new Action(() => { if (!_busy && _verifiedZip == null) BtnDownload_Click(this, new RoutedEventArgs()); }));
+        }
     }
+
 
     private void SetBusy(bool busy)
     {
