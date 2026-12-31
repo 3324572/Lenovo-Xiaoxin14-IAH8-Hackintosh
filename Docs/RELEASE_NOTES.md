@@ -18,7 +18,7 @@
 
 ## 许可证
 
-原创代码与补丁采用 **MITNC-1.1**（`MIT + No Capture`，非非商业限制，属于 Source-Available 非 OSI 许可证）。第三方驱动与组件遵循其各自原始许可证（详见 `LICENSES/THIRD-PARTY.md` 与 `NOTICE.md`）。
+原创代码与补丁采用 **MITNC-1.1**（`MIT + No Capture`，含非商业限制，属于 Source-Available 非 OSI 许可证）。第三方驱动与组件遵循其各自原始许可证（详见 `LICENSES/THIRD-PARTY.md` 与 `NOTICE.md`）。
 
 
 ## 新增：EFI 自动下载部署专用工具（`WEXGuard-EfiAutoDownloader.exe`）
