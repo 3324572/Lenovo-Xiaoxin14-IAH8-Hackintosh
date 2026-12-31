@@ -173,7 +173,7 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
-                <RowDefinition Height="86"/>
+                <RowDefinition Height="72"/>
             </Grid.RowDefinitions>
 
             <!-- 步骤条卡片 -->
@@ -231,13 +231,13 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
-                    <Border x:Name="GateBanner" Style="{StaticResource Card}" Background="#ECFDF3" BorderBrush="#BBF7D0" Grid.Row="0" Margin="0,0,0,10" Padding="16,12">
+                    <Border x:Name="GateBanner" Style="{StaticResource Card}" Background="#ECFDF3" BorderBrush="#BBF7D0" Grid.Row="0" Margin="0,0,0,8" Padding="12,8">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Ellipse x:Name="GateDot" Width="22" Height="22" Fill="#16A34A" Margin="0,0,10,0"/>
+                            <Grid Width="22" Height="22" Margin="0,0,10,0"><Ellipse x:Name="GateDot" Width="22" Height="22" Fill="#16A34A"/><TextBlock Text="✓" Foreground="White" FontSize="13" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,1"/></Grid>
                             <TextBlock x:Name="LblGate" Text="正在读取主板与机型信息…" FontSize="14" FontWeight="SemiBold" Foreground="#15803D" VerticalAlignment="Center" TextWrapping="Wrap"/>
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource Card}" Grid.Row="1" Padding="18,14">
+                    <Border Style="{StaticResource Card}" Grid.Row="1" Padding="16,10">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
@@ -248,22 +248,22 @@
                             <Grid Grid.Row="0">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                                <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Margin="0,0,0,8"><TextBlock Text="制造商" Foreground="{StaticResource TextMuted}" Width="78"/><TextBlock x:Name="VMaker" FontWeight="SemiBold"/></StackPanel>
-                                <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,8"><TextBlock Text="机型代号" Foreground="{StaticResource TextMuted}" Width="78"/><TextBlock x:Name="VModel" FontWeight="SemiBold" TextWrapping="Wrap"/></StackPanel>
-                                <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal" Margin="0,0,0,8"><TextBlock Text="主板料号" Foreground="{StaticResource TextMuted}" Width="78"/><TextBlock x:Name="VBoard" FontWeight="SemiBold"/></StackPanel>
-                                <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,8"><TextBlock Text="CPU 型号" Foreground="{StaticResource TextMuted}" Width="78"/><TextBlock x:Name="VCpu" FontWeight="SemiBold" TextWrapping="Wrap"/></StackPanel>
-                                <StackPanel Grid.Row="2" Grid.Column="0" Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="核显 PCI ID" Foreground="{StaticResource TextMuted}" Width="78"/><TextBlock x:Name="VGpu" FontWeight="SemiBold"/></StackPanel>
-                                <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="锁定方式" Foreground="{StaticResource TextMuted}" Width="78"/><TextBlock Text="主板型号指纹（不锁序列号）" Foreground="{StaticResource TextMuted}" FontSize="12"/></StackPanel>
+                                <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Margin="0,0,0,4"><TextBlock Text="制造商" Foreground="{StaticResource TextMuted}" Width="78"/><TextBlock x:Name="VMaker" FontWeight="SemiBold"/></StackPanel>
+                                <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,4"><TextBlock Text="机型代号" Foreground="{StaticResource TextMuted}" Width="78"/><TextBlock x:Name="VModel" FontWeight="SemiBold" TextWrapping="Wrap"/></StackPanel>
+                                <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal" Margin="0,0,0,4"><TextBlock Text="主板料号" Foreground="{StaticResource TextMuted}" Width="78"/><TextBlock x:Name="VBoard" FontWeight="SemiBold"/></StackPanel>
+                                <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,4"><TextBlock Text="CPU 型号" Foreground="{StaticResource TextMuted}" Width="78"/><TextBlock x:Name="VCpu" FontWeight="SemiBold" TextWrapping="Wrap"/></StackPanel>
+                                <StackPanel Grid.Row="2" Grid.Column="0" Orientation="Horizontal" Margin="0,0,0,6"><TextBlock Text="核显 PCI ID" Foreground="{StaticResource TextMuted}" Width="78"/><TextBlock x:Name="VGpu" FontWeight="SemiBold"/></StackPanel>
+                                <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,6"><TextBlock Text="锁定方式" Foreground="{StaticResource TextMuted}" Width="78"/><TextBlock Text="主板型号指纹（不锁序列号）" Foreground="{StaticResource TextMuted}" FontSize="12"/></StackPanel>
                             </Grid>
                             <Grid Grid.Row="3"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                                <Border Grid.Row="0" Background="#F8FAFC" CornerRadius="6" Padding="10,7" Margin="0,0,0,8">
+                                <Border Grid.Row="0" Background="#F8FAFC" CornerRadius="6" Padding="10,5" Margin="0,0,0,6">
                                     <TextBlock Text="LENOVO + 83BF + LNVNB161216 + i5-12450H + 8086:46A3" FontFamily="Consolas" FontSize="12" Foreground="#1E293B"/>
                                 </Border>
-                                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8">
+                                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,6">
                                     <Button x:Name="BtnRefresh" Content="重新自检硬件" Style="{StaticResource BaseButton}" Padding="14,6" Click="BtnRefresh_Click"/>
                                     <TextBlock Text="以下逐项校验，非本机直接拒绝后续操作：" Foreground="{StaticResource TextMuted}" FontSize="12" VerticalAlignment="Center" Margin="14,0,0,0"/>
                                 </StackPanel>
-                            <TextBox x:Name="TxtHw" Grid.Row="2" Style="{StaticResource ReadBox}"/>
+                            <TextBox x:Name="TxtHw" Grid.Row="2" Style="{StaticResource ReadBox}" Padding="8,4" VerticalScrollBarVisibility="Auto"/>
                             </Grid>
                         </Grid>
                     </Border>
@@ -401,7 +401,7 @@
             </Grid>
 
             <!-- 底部运行日志 -->
-            <Border Grid.Row="2" Background="#111C2E" CornerRadius="8" Padding="14,8" Margin="0,10,0,0">
+            <Border Grid.Row="2" Background="#111C2E" CornerRadius="8" Padding="14,5" Margin="0,8,0,0">
                 <Grid>
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                     <TextBlock Text="运行日志" Foreground="#8FA3BF" FontSize="11" FontWeight="SemiBold"/>
