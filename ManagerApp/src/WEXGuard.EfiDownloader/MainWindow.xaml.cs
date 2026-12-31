@@ -114,7 +114,7 @@ public partial class MainWindow : Window
         BtnInstall.IsEnabled = !_busy && _verifiedZip != null && LstParts.SelectedItems.Count > 0;
         StepCaption.Text = s switch
         {
-            1 => "确认是这台电脑后才能往下走",
+            1 => "这台电脑检查通过后才能继续",
             2 => "这一步只把文件下载到电脑里，不写硬盘",
             3 => "不选“去掉版本号”就保持原样",
             4 => _installed ? "已经写好了，可以点下一步" : "选好分区并确认后才会写入",
@@ -182,10 +182,20 @@ public partial class MainWindow : Window
             VGpu.Text = matchGpu.Length > 0 ? "Intel UHD 核显（8086:46A3）" : "没认出来";
 
             var sb = new System.Text.StringBuilder();
-            foreach (var x in _gate.Passed) sb.AppendLine("[符合]  " + x.Replace("匹配", "一致"));
-            foreach (var x in _gate.Failures) sb.AppendLine("[不对]  " + x);
+            if (_gate.Allowed)
+            {
+                sb.AppendLine("✓  品牌是联想（LENOVO）");
+                sb.AppendLine("✓  型号是 83BF（小新 14 IAH8）");
+                sb.AppendLine("✓  处理器是 i5-12450H");
+                sb.AppendLine("✓  核显是 Intel UHD（8086:46A3）");
+                sb.AppendLine("✓  主板型号是 LNVNB161216");
+            }
+            else
+            {
+                foreach (var x in _gate.Failures) sb.AppendLine("✘  " + x);
+            }
             TxtHw.Text = sb.ToString().TrimEnd();
-            Log(_gate.Allowed ? "检查电脑通过，是本机。" : "这台电脑不符合要求：" + string.Join("；", _gate.Failures));
+            Log(_gate.Allowed ? "这台电脑检查通过。" : "这台电脑检查没通过：" + string.Join("；", _gate.Failures));
             ShowStep(_step);
         }
         catch (Exception ex)
