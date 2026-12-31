@@ -1,5 +1,10 @@
 # Lenovo Xiaoxin 14 IAH8 (83BF) Hackintosh — 线性保护版 OpenCore EFI 与硬件锁集成管理器
 
+仓库地址：https://github.com/3324572/Lenovo-Xiaoxin14-IAH8-Hackintosh
+
+Windows 一键 EFI 下载助手（只下载不写盘、五步确认）：https://github.com/3324572/Lenovo-Xiaoxin14-IAH8-Hackintosh/releases/tag/v1.0.0
+
+
 > ⚠️ **本仓库及配套集成应用仅支持联想小新 14 IAH8 这一款具体机型：**
 > - 机型代号：**`83BF`**（联想 OEM `LENOVO`）
 > - 主板料号：**`LNVNB161216`**

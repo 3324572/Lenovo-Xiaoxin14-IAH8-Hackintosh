@@ -20,7 +20,7 @@ public static class GitHubEfiDeployService
     public const string EfiZipAssetName = "Lenovo-Xiaoxin14-IAH8-EFI-v1.0.0.zip";
     public const string SumsAssetName = "SHA256SUMS.txt";
     // Set default repo URL here once the GitHub owner is known (GUI also allows editing/saving it).
-    public const string DefaultGithubInput = "https://github.com/替换为你的GitHub用户名/Lenovo-Xiaoxin14-IAH8-Hackintosh/releases/tag/v1.0.0";
+    public const string DefaultGithubInput = "https://github.com/3324572/Lenovo-Xiaoxin14-IAH8-Hackintosh/releases/tag/v1.0.0";
 
     public static (string ZipUrl, string SumsUrl) ResolveAssetUrls(string input)
     {

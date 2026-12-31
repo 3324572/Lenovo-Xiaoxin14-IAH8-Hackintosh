@@ -48,7 +48,8 @@ public partial class MainWindow : Window
         InitializeComponent();
         Loaded += (s, e) =>
         {
-            try { if (File.Exists(SavedUrlFile)) TxtUrl.Text = File.ReadAllText(SavedUrlFile).Trim(); } catch { }
+            TxtUrl.Text = GitHubEfiDeployService.DefaultGithubInput;
+            try { if (File.Exists(SavedUrlFile)) { string saved = File.ReadAllText(SavedUrlFile).Trim(); if (saved.Length > 0 && !saved.Contains("替换为你的GitHub用户名")) TxtUrl.Text = saved; } } catch { }
             UpdateOptVisual();
             RefreshHardware();
             ShowStep(1);
