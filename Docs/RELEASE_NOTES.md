@@ -27,7 +27,7 @@
 - 自动从本 Release 下载 `Lenovo-Xiaoxin14-IAH8-EFI-v1.0.0.zip` 和 `SHA256SUMS.txt`，核对 SHA-256 完全一致后才写入目标 EFI 分区（同时支持选择本地 zip 离线部署）。
 - **主板型号指纹强锁（业务层硬锁）**：要求 LENOVO + 机型 `83BF` + 主板料号 `LNVNB161216`（必填，空值也拒绝）+ CPU `i5-12450H` + 核显 `8086:46A3`。**不锁主板唯一出厂序列号（SN）**，避免售后换同型号主板后无法使用。
 - 部署前完整备份现有 `OC` 与 `BOOTx64.efi`，保留本机原有序列号（原序列号为占位符时才本地随机生成），写入后逐文件 SHA-256 复核，异常自动回滚。
-- 支持 http 下载校验与 zip-slip 防护的端到端自动化测试（CoreTests 全部通过）；WinForms 窗口界面未在真实 Windows 桌面点击实测，请首次使用前确认 ESP 内已有可引导的 OpenCore。
+- 支持 http 下载校验与 zip-slip 防护的端到端自动化测试（CoreTests 全部通过）；下载器已改为 WPF 现代界面（真机验证启动、硬件校验与第 1 至 5 步页面渲染正常；写盘分支由用户确认触发）。
 
 
 ### WEXGuard-EfiAutoDownloader.exe（五步向导版更新）
