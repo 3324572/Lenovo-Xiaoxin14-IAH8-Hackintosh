@@ -377,22 +377,12 @@ public static class GitHubEfiDeployService
                     BinarySha256 = finalWexSha,
                     Label = InstallService.KnownHashLabel(finalWexSha),
                     AffectedFiles = manifest.FileCount,
-                    Message = $"EFI 文件已写入 {targetOc}，{manifest.FileCount} 个文件经核对全部一致。
-" +
-                              $"序列号处理：{(preserved ? "保留了你原来使用的序列号，没有覆盖或上传" : "原配置里是占位符，已在本机新生成一组序列号")}。
-" +
-                              $"WhateverXe 显卡驱动版本：{InstallService.KnownHashLabel(finalWexSha)}
-" +
-                              $"写入前的完整备份位置：{backupDir}
-" +
-                              (menuChanges.Count > 0 ? "菜单设置改动：
-  - " + string.Join("
-  - ", menuChanges) + "
-" : "菜单设置：你未选择改动，保持原样。
-") +
-                              (options.UpdateBootx64 ? "EFI/BOOT/BOOTx64.efi 已更新。
-" : "EFI/BOOT/BOOTx64.efi 未做改动。
-") +
+                    Message = $"EFI 文件已写入 {targetOc}，{manifest.FileCount} 个文件经核对全部一致。\n" +
+                              $"序列号处理：{(preserved ? "保留了你原来使用的序列号，没有覆盖或上传" : "原配置里是占位符，已在本机新生成一组序列号")}。\n" +
+                              $"WhateverXe 显卡驱动版本：{InstallService.KnownHashLabel(finalWexSha)}\n" +
+                              $"写入前的完整备份位置：{backupDir}\n" +
+                              (menuChanges.Count > 0 ? "菜单设置改动：\n  - " + string.Join("\n  - ", menuChanges) + "\n" : "菜单设置：你未选择改动，保持原样。\n") +
+                              (options.UpdateBootx64 ? "EFI/BOOT/BOOTx64.efi 已更新。\n" : "EFI/BOOT/BOOTx64.efi 未做改动。\n") +
                               $"提示：第一次更换整套 EFI 后，建议重启时在引导菜单里运行一次重置 NVRAM 再进系统。如果遇到启动异常，可用上面的备份恢复。"
                 };
             }
