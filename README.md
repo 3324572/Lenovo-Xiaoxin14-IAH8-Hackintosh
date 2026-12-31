@@ -1,5 +1,7 @@
 # Lenovo Xiaoxin 14 IAH8 (83BF) Hackintosh — 线性保护版 OpenCore EFI 与硬件锁集成管理器
 
+[![release](https://img.shields.io/badge/release-v1.0.0-38B6FF?style=flat-square)](https://github.com/3324572/Lenovo-Xiaoxin14-IAH8-Hackintosh/releases/tag/v1.0.0) [![stars](https://img.shields.io/github/stars/3324572/Lenovo-Xiaoxin14-IAH8-Hackintosh?style=flat-square&logo=github&label=stars)](https://github.com/3324572/Lenovo-Xiaoxin14-IAH8-Hackintosh) [![license](https://img.shields.io/badge/license-MITNC--1.1-1BC5BD?style=flat-square)](https://github.com/3324572/Lenovo-Xiaoxin14-IAH8-Hackintosh/blob/main/LICENSE) [![platform](https://img.shields.io/badge/platform-Windows-38B6FF?style=flat-square)](https://github.com/3324572/Lenovo-Xiaoxin14-IAH8-Hackintosh/releases/tag/v1.0.0) [![OpenCore](https://img.shields.io/badge/OpenCore-1.0.8-3B3B3B?style=flat-square&logo=apple&logoColor=white)](https://github.com/3324572/Lenovo-Xiaoxin14-IAH8-Hackintosh)
+
 仓库地址：https://github.com/3324572/Lenovo-Xiaoxin14-IAH8-Hackintosh
 
 Windows 一键 EFI 下载助手（只下载不写盘、五步确认）：https://github.com/3324572/Lenovo-Xiaoxin14-IAH8-Hackintosh/releases/tag/v1.0.0

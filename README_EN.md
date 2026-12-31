@@ -1,5 +1,7 @@
 # Lenovo Xiaoxin 14 IAH8 (83BF) Hackintosh — OpenCore EFI & Hardware-Locked Manager
 
+[![release](https://img.shields.io/badge/release-v1.0.0-38B6FF?style=flat-square)](https://github.com/3324572/Lenovo-Xiaoxin14-IAH8-Hackintosh/releases/tag/v1.0.0) [![stars](https://img.shields.io/github/stars/3324572/Lenovo-Xiaoxin14-IAH8-Hackintosh?style=flat-square&logo=github&label=stars)](https://github.com/3324572/Lenovo-Xiaoxin14-IAH8-Hackintosh) [![license](https://img.shields.io/badge/license-MITNC--1.1-1BC5BD?style=flat-square)](https://github.com/3324572/Lenovo-Xiaoxin14-IAH8-Hackintosh/blob/main/LICENSE) [![platform](https://img.shields.io/badge/platform-Windows-38B6FF?style=flat-square)](https://github.com/3324572/Lenovo-Xiaoxin14-IAH8-Hackintosh/releases/tag/v1.0.0) [![OpenCore](https://img.shields.io/badge/OpenCore-1.0.8-3B3B3B?style=flat-square&logo=apple&logoColor=white)](https://github.com/3324572/Lenovo-Xiaoxin14-IAH8-Hackintosh)
+
 > **STRICT HARDWARE SUPPORT:** Lenovo Xiaoxin 14 IAH8 only (`LENOVO` model `83BF`, board `LNVNB161216`, Intel Core `i5-12450H`, UHD 48EU iGPU PCI ID `8086:46A3`).
 > The companion manager applications enforce this check **inside their business logic**, not just in the UI: bypassing the buttons and calling the install functions directly on any other machine raises a hardware mismatch error before any file is touched. Do not flash the `config.plist` or ACPI on other laptops.
 
