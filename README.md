@@ -53,31 +53,31 @@ Windows 一键 EFI 下载助手（只下载不写盘、五步确认）：https:/
 3. **进入桌面后 100% 放行**：当 macOS 建立自己的桌面 tiled surface（当前 `PLANE_SURF` 不再是控制台 surf）后完全不再干预，所以 **Metal 性能与壁纸合成完全不受影响**。
 4. **关机回切保护**：关机切回控制台 surf 时保护逻辑重新生效，避免关机回切出现白条。
 
-### 2.3 三个驱动版本，别用混了
+### 2.3 三个驱动版本，别下错了
 
-| 版本 | 二进制大小 | SHA-256 | 实测情况 |
+仓库和 Release 里现在公开了全部三个版本，谁都可以直接下载：
+
+| 版本 | 二进制大小 | SHA-256 | 实测情况与下载位置 |
 |---|---|---|---|
-| **笔记本实测通过的版本** | 1,822,115 B | `EE492344FFC836F64EC9A0380E3A2544BA61D38C9E0A98134F3BC0130DFD080D` | 在笔记本上实测通过：Metal 加速正常，没有竖条、白竖条和绿杠，壁纸正常，也没有卡死。**注意：这个文件只在笔记本上，不在 GitHub 的 EFI 下载包里。** 下载包默认装的是下一行的重编译版。 |
-| **云电脑同源交叉编译补丁版（可复现）** | 1,820,756 B | `2C2C65CD7578E5985AF3C8D73329A806092C16D1B8CC0FD4EEE9BD219455A282` | 从纯净 `git archive`（上游 commit `6a92835`）+ 本仓库补丁构建。两次独立干净构建**字节级一致**；重定位模拟（8382 条）全部通过；未定义符号与官方原版 **396 vs 396、0 缺失、0 多余**；7 组保护单元测试通过。**尚未在本真机对该确切哈希做开机实测**，因此两个管理器在安装它时都明确标注“待真机复测”。 |
-| **官方原版 0.9.0（回退基准）** | 1,865,936 B | `3F5AF800B8DAB5B435E56DA0BFDCE9F4DCF39CC117DDB330107904F715948989` | 官方 Release 原版。Metal 正常但有开关机白条/竖条问题。作为一键离线回退底包内嵌在两个管理器和 `Recovery/` 中。 |
+| **真机实测通过的补丁版（推荐）** | 1,822,115 B | `EE492344FFC836F64EC9A0380E3A2544BA61D38C9E0A98134F3BC0130DFD080D` | 在联想小新 14 IAH8 真机上实测通过：Metal 加速正常，无竖条、白竖条、绿杠，壁纸正常，不卡死。<br>下载：[Release 直接下载 zip](https://github.com/3324572/Lenovo-Xiaoxin14-IAH8-Hackintosh/releases/download/v1.0.0/WhateverXe-EE492344-Verified.zip)，或仓库目录 [`Prebuilt/WhateverXe-EE492344-verified.kext`](Prebuilt/WhateverXe-EE492344-verified.kext)。**默认 EFI 包里装的不是这一版**，想用这一版需手动替换。 |
+| **同源重编译补丁版（EFI 默认自带）** | 1,820,756 B | `2C2C65CD7578E5985AF3C8D73329A806092C16D1B8CC0FD4EEE9BD219455A282` | 源码和补丁与上一版相同，在云电脑上重新编译（上游 commit `6a92835`）。两次干净构建字节一致，8,382 条重定位模拟、未定义符号比对（与官方版 396 对 396）和 7 组单元测试均通过。<br>文件位置：仓库与 EFI 包内的 `EFI/OC/Kexts/WhateverXe.kext/Contents/MacOS/WhateverXe`。<br>**这个编译产物还没在真机上开机实测过**，管理器里会标注“待真机复测”。 |
+| **官方原版 0.9.0（回退用）** | 1,865,936 B | `3F5AF800B8DAB5B435E56DA0BFDCE9F4DCF39CC117DDB330107904F715948989` | WhateverXe 官方原版。Metal 正常，但开机/关机可能出现白条。<br>下载：Release 里的 `Recovery-Official-WhateverXe-0.9.0.zip`，或仓库 `Recovery/Official-WhateverXe-0.9.0-kext.zip`，两个管理器里也内置了离线回退。 |
 
-已知**卡死坏版**哈希前缀（`5795FC13…`、`B573942E…`、`12F4F605…`）被写进了仓库自检脚本的封禁名单，任何误打包都会被 `verify_repo.py` 拦截。
+另外，开发早期曾编译出三个会导致卡死的坏版本，哈希前缀 `5795FC13…`、`B573942E…`、`12F4F605…` 已写进 `Tools/verify_repo.py` 的拦截名单，自检时会直接拦住，不会打进包里。
 
 ---
 
-## 三、真机已验证版驱动在哪？如何与仓库同步？
+## 三、怎么换成真机实测通过的驱动？
 
-真机成功二进制（`EE492344…`）在你的笔记本以下位置（任选其一，内容一致）：
+不想手动替换的话，下载 Release 里的 Windows 版驱动管理工具（`WEXGuard-Manager-Windows-v1.0.0.zip`），在工具里选中 `EE492344…` 这个版本的驱动文件再执行。它会先完整备份现有的 `OC` 文件夹，只替换 `WhateverXe.kext`，不动你的 `config.plist`、序列号和 ACPI。
 
-- `C:\Users\jszha\wexbuild\out_kext\WhateverXe_official_fmt`
-- `C:\Users\jszha\ai-admin\wex_guard\WhateverXe_official_fmt`
-- 笔记本当前已能正常启动的 EFI 分区：`EFI\OC\Kexts\WhateverXe.kext\Contents\MacOS\WhateverXe`
+手动替换也很简单：
 
-**最省心的用法**：回到笔记本 Windows 后，直接运行 Windows 版 `WEXGuard-Manager.exe`：
-- 它启动后会自动扫描上述路径以及所有已挂载盘符下的 EFI 驱动，计算 SHA-256 并在列表顶部标注 **`★ 笔记本真机已验证成功版（EE492344…）`**；
-- 双击列表项选中它 → 点击“执行所选操作” → 自动备份现有 `OC` 并把这份真机验证版驱动写回 EFI，全程**不改你的 config、序列号和 ACPI**。
+1. 挂载你的 EFI 分区（可用 Explorer++ 或 `mountvol`），找到 `EFI\OC\Kexts\WhateverXe.kext\Contents\MacOS\WhateverXe`。
+2. 先备份原来的 `WhateverXe` 文件，再把它替换成上面下载包里 `WhateverXe.kext\Contents\MacOS\WhateverXe` 里的同名文件。
+3. 其他 `Info.plist`、`config.plist` 都不用动。如果之后遇到显示问题，把备份换回去即可，或者换官方 0.9.0 回退包。
 
-如果你希望把真机上的 `EE492344` 二进制和真机原 `config.plist`（**自动脱敏后**）以及真机 ACPI 表正式同步进本开源仓库，只需在笔记本管理员 PowerShell 中运行 [`Tools/Sync-From-Laptop.ps1`](Tools/Sync-From-Laptop.ps1)（详见 `Tools/` 说明）。
+仓库根目录的 `EFI/OC/config.plist` 是一份脱敏后的通用模板，序列号是占位符，两个依赖 DSDT 改名的 SSDT 默认禁用。直接用完整 EFI 前，请先在 ProperTree 或 OpenCore Auxiliary Tools 里填入你自己的序列号。
 
 ---
 
@@ -88,7 +88,10 @@ EFI/OC/                         OpenCore 1.0.8 引导、驱动、ACPI、主题�
 SystemExtensions/
   AppleIntelTGLCompat.kext      官方 0.4.6 包提取的 0.8.1 版（装到 macOS /Library/Extensions，不放 EFI！）
 Recovery/
-  Official-WhateverXe-0.9.0-kext.zip  官方原版 0.9.0 一键回退包（故意放在 EFI/ 外避免 OC 重复扫到）
+  Official-WhateverXe-0.9.0-kext.zip  官方原版 0.9.0 回退包（放在 EFI/ 外避免 OC 重复扫到）
+Prebuilt/
+  EE492344-verified/           笔记本实测通过的 WhateverXe 驱动完整 kext
+  WhateverXe-EE492344-Verified.zip  同一驱动的直接下载压缩包
 Patches/
   linear_plane_guard_kern_xe.patch    可直接 git apply 的补丁（已验证补丁后与编译源字节一致）
   kern_wex_linear_guard.hpp           线性保护头文件

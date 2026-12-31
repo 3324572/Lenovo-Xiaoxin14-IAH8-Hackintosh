@@ -1,0 +1,2 @@
+ee492344ffc836f64ec9a0380e3a2544ba61d38c9e0a98134f3bc0130dfd080d  WhateverXe-EE492344-verified.kext/Contents/MacOS/WhateverXe
+df76d21d02037d59820622d87f710f772383b244b5efced089d51a658ff2f9be  WhateverXe-EE492344-Verified.zip
