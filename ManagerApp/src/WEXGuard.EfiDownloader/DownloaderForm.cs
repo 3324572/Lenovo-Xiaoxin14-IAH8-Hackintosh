@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Drawing.Drawing2D;
 using WEXGuard.Core;
 using WEXGuard.Manager.Windows;
 
@@ -8,44 +9,62 @@ public sealed class DownloaderForm : Form
 {
     private const int TotalSteps = 5;
 
-    private readonly Label _lblTitle = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Microsoft YaHei UI", 11.5F, FontStyle.Bold), ForeColor = Color.FromArgb(35, 96, 210), Padding = new Padding(8, 0, 0, 0) };
-    private readonly Panel _host = new() { Dock = DockStyle.Fill };
+    // 配色
+    static readonly Color BgPage = Color.FromArgb(240, 244, 250);
+    static readonly Color Navy = Color.FromArgb(22, 36, 61);
+    static readonly Color Blue = Color.FromArgb(37, 99, 235);
+    static readonly Color BlueHover = Color.FromArgb(29, 78, 216);
+    static readonly Color TextMain = Color.FromArgb(30, 41, 59);
+    static readonly Color TextMuted = Color.FromArgb(100, 116, 139);
+    static readonly Color BorderGray = Color.FromArgb(218, 226, 236);
+    static readonly Color SoftBg = Color.FromArgb(248, 250, 252);
+    static readonly Color Green = Color.FromArgb(22, 163, 74);
+    static readonly Color Red = Color.FromArgb(220, 38, 38);
+
+    private readonly Panel _stepBar = new() { Dock = DockStyle.Fill, BackColor = Color.White };
+    private readonly Panel _host = new() { Dock = DockStyle.Fill, BackColor = BgPage, Padding = new Padding(16, 10, 16, 8) };
     private readonly Panel[] _page = new Panel[TotalSteps + 1];
+    private readonly Label _stepCaption = new() { Text = "", AutoSize = true, ForeColor = TextMuted, Font = new Font("Microsoft YaHei UI", 9F) };
 
     // 第1步
-    private readonly Label _lblGate = new() { AutoSize = false, Font = new Font("Microsoft YaHei UI", 10F, FontStyle.Bold), Text = "正在读取主板与机型信息…" };
+    private readonly Panel _p1Banner = new() { BackColor = SoftBg };
+    private readonly Label _lblGate = new() { Text = "正在读取主板与机型信息…", BackColor = Color.Transparent };
     private readonly Button _btnRefresh = new() { Text = "重新自检硬件" };
-    private readonly TextBox _txtHw = new() { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Font = new Font("Consolas", 9F), BackColor = Color.FromArgb(246, 248, 252) };
+    private readonly Label _vMaker = new(), _vModel = new(), _vBoard = new(), _vCpu = new(), _vGpu = new();
+    private readonly TextBox _txtHw = new() { Multiline = true, ReadOnly = true, BorderStyle = BorderStyle.FixedSingle, BackColor = SoftBg, ForeColor = TextMain, Font = new Font("Consolas", 9F), ScrollBars = ScrollBars.Vertical };
 
     // 第2步
-    private readonly TextBox _txtUrl = new();
+    private readonly TextBox _txtUrl = new() { BorderStyle = BorderStyle.None, Font = new Font("Microsoft YaHei UI", 10F) };
     private readonly Button _btnPickLocal = new() { Text = "选择本地 EFI zip…" };
-    private readonly Button _btnDownload = new() { Text = "下载并校验（只保存，不写盘）", BackColor = Color.FromArgb(35, 96, 210), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = new Font("Microsoft YaHei UI", 10F, FontStyle.Bold) };
-    private readonly Label _lblDl = new() { AutoSize = false, Text = "还没下载。", ForeColor = Color.DimGray };
+    private readonly Button _btnDownload = new() { Text = "下载并校验（只保存，不写盘）" };
+    private readonly Panel _p2Card = new() { BackColor = SoftBg };
+    private readonly Label _lblDl = new() { Text = "尚未下载任何文件。", BackColor = Color.Transparent };
 
     // 第3步
-    private readonly RadioButton _rbKeep = new() { Text = "不去掉（保持原样：菜单里的 OpenCore 版本号照旧显示）", Checked = true };
-    private readonly RadioButton _rbStrip = new() { Text = "去掉（Misc/Security/ExposeSensitiveData 清除 0x04 位，6 → 2，菜单底部不再显示版本号）" };
+    private readonly Panel _optKeep = new() { Cursor = Cursors.Hand, BackColor = Color.White };
+    private readonly Panel _optStrip = new() { Cursor = Cursors.Hand, BackColor = Color.White };
+    private readonly Label _optKeepMark = new() { Text = "○", AutoSize = false, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Microsoft YaHei UI", 16F, FontStyle.Bold) };
+    private readonly Label _optStripMark = new() { Text = "○", AutoSize = false, TextAlign = ContentAlignment.MiddleCenter, Font = new Font("Microsoft YaHei UI", 16F, FontStyle.Bold) };
 
     // 第4步
-    private readonly Button _btnScan = new() { Text = "扫描 EFI 分区" };
-    private readonly CheckBox _chkUnmount = new() { Text = "装完自动卸载盘符", Checked = true };
-    private readonly ListBox _lstParts = new() { Font = new Font("Microsoft YaHei UI", 9.5F) };
-    private readonly Label _lblPart = new() { AutoSize = false, ForeColor = Color.DimGray, Text = "先扫描，再在上面列表里选一个分区；程序不会替你挑。" };
-    private readonly Button _btnInstall = new() { Text = "写入所选 EFI 分区（会先弹确认）", BackColor = Color.FromArgb(196, 62, 45), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = new Font("Microsoft YaHei UI", 10.5F, FontStyle.Bold), Enabled = false };
-    private readonly TextBox _txtVerify = new() { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Font = new Font("Consolas", 9F), BackColor = Color.FromArgb(250, 250, 252) };
+    private readonly Button _btnScan = new() { Text = "扫描分区" };
+    private readonly CheckBox _chkUnmount = new() { Text = "装完自动卸载盘符", Checked = true, AutoSize = true, ForeColor = TextMuted };
+    private readonly ListView _lstParts = new() { View = View.Details, FullRowSelect = true, HeaderStyle = ColumnHeaderStyle.Nonclickable, GridLines = false, MultiSelect = false, BorderStyle = BorderStyle.FixedSingle, Font = new Font("Microsoft YaHei UI", 9.5F), BackColor = SoftBg };
+    private readonly Label _lblPart = new() { Text = "先点“扫描分区”，再自行选择目标分区。", ForeColor = TextMuted };
+    private readonly Button _btnInstall = new() { Text = "写入所选 EFI 分区（会先弹确认）", Enabled = false };
+    private readonly TextBox _txtVerify = new() { Multiline = true, ReadOnly = true, BorderStyle = BorderStyle.FixedSingle, ScrollBars = ScrollBars.Vertical, Font = new Font("Consolas", 9F), BackColor = SoftBg, ForeColor = TextMain };
     private readonly Button _btnForceAux = new() { Text = "我已人工确认装好了，仍要收起那几项", Visible = false };
 
     // 第5步
-    private readonly TextBox _txtSummary = new() { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Font = new Font("Microsoft YaHei UI", 9.5F), BackColor = Color.FromArgb(246, 248, 252) };
+    private readonly TextBox _txtSummary = new() { Multiline = true, ReadOnly = true, BorderStyle = BorderStyle.FixedSingle, ScrollBars = ScrollBars.Vertical, Font = new Font("Microsoft YaHei UI", 9.5F), BackColor = SoftBg, ForeColor = TextMain };
     private readonly Button _btnOpenBk = new() { Text = "打开备份目录" };
     private readonly Button _btnOpenCache = new() { Text = "打开下载缓存目录" };
 
     // 公共
-    private readonly TextBox _txtLog = new() { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Both, Font = new Font("Consolas", 9F), BackColor = Color.FromArgb(22, 24, 30), ForeColor = Color.FromArgb(230, 234, 242) };
-    private readonly Button _btnBack = new() { Text = "◀ 上一步" };
-    private readonly Button _btnNext = new() { Text = "下一步 ▶" };
-    private readonly ProgressBar _progress = new() { Dock = DockStyle.Bottom, Height = 5, Style = ProgressBarStyle.Continuous };
+    private readonly TextBox _txtLog = new() { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, BorderStyle = BorderStyle.None, ScrollBars = ScrollBars.Vertical, Font = new Font("Consolas", 8.5F), BackColor = Color.FromArgb(15, 23, 42), ForeColor = Color.FromArgb(203, 213, 225) };
+    private readonly Button _btnBack = new() { Text = "← 上一步" };
+    private readonly Button _btnNext = new() { Text = "下一步 →" };
+    private readonly ProgressBar _progress = new() { Dock = DockStyle.Bottom, Height = 3, Style = ProgressBarStyle.Continuous };
 
     private HardwareProfile _profile = new();
     private GateResult? _gate;
@@ -73,91 +92,237 @@ public sealed class DownloaderForm : Form
 
     public DownloaderForm()
     {
-        Text = "小新14 IAH8 EFI 部署向导 — 仅限 83BF / LNVNB161216 / i5-12450H / 8086:46A3";
-        Width = 1020; Height = 920; MinimumSize = new Size(940, 820);
+        Text = "小新 14 IAH8 EFI 部署助手";
+        ClientSize = new Size(1040, 690);
+        MinimumSize = new Size(980, 660);
         StartPosition = FormStartPosition.CenterScreen;
+        BackColor = BgPage;
+        ForeColor = TextMain;
         Font = new Font("Microsoft YaHei UI", 9F);
+        AutoScaleMode = AutoScaleMode.Dpi;
+        DoubleBuffered = true;
         try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? Icon; } catch { }
 
-        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4 };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 168));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
+        var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5, Margin = Padding.Empty, Padding = Padding.Empty };
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 72F));   // 顶栏
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 68F));   // 步骤条
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));   // 内容
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 112F));  // 日志
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 50F));   // 底部按钮
 
-        for (int i = 1; i <= TotalSteps; i++) _page[i] = new Panel { Dock = DockStyle.Fill, Visible = false };
+        // ---- 顶栏 ----
+        var header = new Panel { Dock = DockStyle.Fill, BackColor = Navy };
+        var title = new Label { Text = "小新 14 IAH8  ·  EFI 部署助手", ForeColor = Color.White, Font = new Font("Microsoft YaHei UI", 14F, FontStyle.Bold), AutoSize = true, Location = new Point(24, 12) };
+        var sub = new Label { Text = "仅限 83BF   |   主板 LNVNB161216   |   i5-12450H   |   UHD 8086:46A3   |   MITNC-1.1", ForeColor = Color.FromArgb(165, 183, 214), Font = new Font("Microsoft YaHei UI", 8.5F), AutoSize = true, Location = new Point(26, 46) };
+        var pill = new Label { Text = "仅支持本机专用", TextAlign = ContentAlignment.MiddleCenter, BackColor = Color.FromArgb(42, 68, 118), ForeColor = Color.FromArgb(219, 234, 254), Font = new Font("Microsoft YaHei UI", 9.5F, FontStyle.Bold), Size = new Size(132, 30), Anchor = AnchorStyles.Top | AnchorStyles.Right, Location = new Point(860, 21) };
+        header.Controls.Add(title); header.Controls.Add(sub); header.Controls.Add(pill);
+        header.Paint += (s, e) => { using var b = new SolidBrush(Color.FromArgb(59, 130, 246)); e.Graphics.FillRectangle(b, 0, header.Height - 3, header.Width, 3); };
+        header.Resize += (s, e) => pill.Left = header.Width - pill.Width - 24;
 
-        BuildPage1();
-        BuildPage2();
-        BuildPage3();
-        BuildPage4();
-        BuildPage5();
-        for (int i = 1; i <= TotalSteps; i++) _host.Controls.Add(_page[i]);
+        // ---- 步骤条 ----
+        _stepBar.Paint += DrawStepBar;
+        _stepBar.Resize += (s, e) => _stepBar.Invalidate();
 
-        var logGroup = new GroupBox { Text = "运行日志", Dock = DockStyle.Fill, Padding = new Padding(6) };
-        logGroup.Controls.Add(_txtLog);
+        // ---- 5 个页面卡片 ----
+        for (int i = 1; i <= TotalSteps; i++)
+        {
+            _page[i] = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Visible = false, Padding = new Padding(22, 16, 22, 12) };
+            _page[i].Paint += (s, e) => { using var p = new Pen(BorderGray); var r = ((Panel)s!).ClientRectangle; e.Graphics.DrawRectangle(p, 0, 0, r.Width - 1, r.Height - 1); };
+            _host.Controls.Add(_page[i]);
+        }
+        BuildPage1(); BuildPage2(); BuildPage3(); BuildPage4(); BuildPage5();
 
-        var nav = new Panel { Dock = DockStyle.Fill };
-        _btnBack.SetBounds(8, 8, 110, 34);
-        _btnNext.SetBounds(128, 8, 130, 34);
-        _btnNext.BackColor = Color.FromArgb(35, 96, 210);
-        _btnNext.ForeColor = Color.White;
-        _btnNext.FlatStyle = FlatStyle.Flat;
-        _btnNext.Font = new Font("Microsoft YaHei UI", 10F, FontStyle.Bold);
-        nav.Controls.Add(_btnBack);
-        nav.Controls.Add(_btnNext);
-        nav.Controls.Add(_progress);
+        // ---- 日志 ----
+        var logOuter = new Panel { Dock = DockStyle.Fill, BackColor = BgPage, Padding = new Padding(16, 4, 16, 6) };
+        var logInner = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(15, 23, 42), Padding = new Padding(8, 6, 8, 6) };
+        var logCap = new Label { Text = "运行日志", Dock = DockStyle.Top, Height = 20, ForeColor = Color.FromArgb(148, 163, 184), Font = new Font("Microsoft YaHei UI", 8.5F) };
+        logInner.Controls.Add(_txtLog);
+        logInner.Controls.Add(logCap);
+        logOuter.Controls.Add(logInner);
+
+        // ---- 底部导航 ----
+        var nav = new Panel { Dock = DockStyle.Fill, BackColor = Color.White };
+        _btnBack.SetBounds(18, 8, 110, 34);
+        StyleSecondary(_btnBack);
+        _btnNext.SetBounds(890, 8, 132, 34);
+        StylePrimary(_btnNext, Blue, BlueHover, new Font("Microsoft YaHei UI", 9.5F, FontStyle.Bold));
+        _btnNext.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        _btnNext.Location = new Point(nav.Width - _btnNext.Width - 18, 8);
+        _stepCaption.Location = new Point(142, 16);
+        nav.Resize += (s, e) => _btnNext.Location = new Point(nav.Width - _btnNext.Width - 18, 8);
         _btnBack.Click += (s, e) => ShowStep(_step - 1);
         _btnNext.Click += (s, e) => OnNext();
+        nav.Controls.Add(_btnBack); nav.Controls.Add(_btnNext); nav.Controls.Add(_stepCaption); nav.Controls.Add(_progress);
+        nav.Paint += (s, e) => { using var p = new Pen(BorderGray); e.Graphics.DrawLine(p, 0, 0, nav.Width, 0); };
 
-        root.Controls.Add(_lblTitle, 0, 0);
-        root.Controls.Add(_host, 0, 1);
-        root.Controls.Add(logGroup, 0, 2);
-        root.Controls.Add(nav, 0, 3);
+        root.Controls.Add(header, 0, 0);
+        root.Controls.Add(_stepBar, 0, 1);
+        root.Controls.Add(_host, 0, 2);
+        root.Controls.Add(logOuter, 0, 3);
+        root.Controls.Add(nav, 0, 4);
         Controls.Add(root);
 
         Load += (s, e) => { ShowStep(1); RefreshHardware(); };
     }
 
+    // ---------------- 样式小部件 ----------------
+
+    private static void StylePrimary(Button b, Color bg, Color hover, Font? font = null)
+    {
+        b.FlatStyle = FlatStyle.Flat;
+        b.FlatAppearance.BorderSize = 0;
+        b.BackColor = bg; b.ForeColor = Color.White; b.Cursor = Cursors.Hand;
+        b.Font = font ?? new Font("Microsoft YaHei UI", 9.5F, FontStyle.Bold);
+        b.FlatAppearance.MouseOverBackColor = hover;
+        b.FlatAppearance.MouseDownBackColor = hover;
+    }
+
+    private static void StyleSecondary(Button b)
+    {
+        b.FlatStyle = FlatStyle.Flat;
+        b.FlatAppearance.BorderSize = 1;
+        b.FlatAppearance.BorderColor = BorderGray;
+        b.FlatAppearance.MouseOverBackColor = Color.FromArgb(241, 245, 249);
+        b.BackColor = Color.White; b.ForeColor = TextMain; b.Cursor = Cursors.Hand;
+        b.Font = new Font("Microsoft YaHei UI", 9F);
+    }
+
+    private static Label Cap(string text, int x, int y, int w = 300)
+        => new() { Text = text, Location = new Point(x, y), Size = new Size(w, 22), Font = new Font("Microsoft YaHei UI", 10F, FontStyle.Bold), ForeColor = TextMain };
+
+    private static Label Hint(string text, int x, int y, int w, int h)
+        => new() { Text = text, Location = new Point(x, y), Size = new Size(w, h), Font = new Font("Microsoft YaHei UI", 9F), ForeColor = TextMuted };
+
+    private static Panel AccentCard(Color bg, Color accent, out Panel bar)
+    {
+        var p = new Panel { BackColor = bg, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
+        bar = new Panel { BackColor = accent, Dock = DockStyle.Left, Width = 5 };
+        p.Controls.Add(bar);
+        return p;
+    }
+
+    private void DrawStepBar(object? sender, PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        using (var pen = new Pen(BorderGray)) g.DrawLine(pen, 0, _stepBar.Height - 1, _stepBar.Width, _stepBar.Height - 1);
+
+        string[] names = { "硬件校验", "下载校验", "版本号选择", "写入与检测", "完成" };
+        int n = names.Length;
+        float seg = _stepBar.Width / (float)n;
+        using var fCircle = new Font("Segoe UI", 10F, FontStyle.Bold);
+        using var fCur = new Font("Microsoft YaHei UI", 9F, FontStyle.Bold);
+        using var fNorm = new Font("Microsoft YaHei UI", 9F);
+        var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+
+        for (int i = 0; i < n; i++)
+        {
+            int stepNum = i + 1;
+            float cx = seg * (i + 0.5f);
+            if (i > 0)
+            {
+                using var lp = new Pen(stepNum <= _step ? Blue : BorderGray, 2);
+                g.DrawLine(lp, cx - seg + 22, 24, cx - 22, 24);
+            }
+            Color fill = stepNum < _step ? Green : (stepNum == _step ? Blue : Color.FromArgb(226, 232, 240));
+            using var brush = new SolidBrush(fill);
+            g.FillEllipse(brush, cx - 14, 10, 28, 28);
+            Color fg = stepNum <= _step ? Color.White : TextMuted;
+            using var tb = new SolidBrush(fg);
+            string txt = stepNum < _step ? "✓" : stepNum.ToString();
+            g.DrawString(txt, fCircle, tb, cx, 24, sf);
+
+            using var lf = stepNum == _step ? fCur : fNorm;
+            using var lb = new SolidBrush(stepNum == _step ? Blue : (stepNum < _step ? TextMain : TextMuted));
+            g.DrawString(names[i], lf, lb, new RectangleF(cx - seg / 2, 40, seg, 24), sf);
+        }
+    }
+
+    // ---------------- 五个页面 ----------------
+
     private void BuildPage1()
     {
         var p = _page[1];
-        _lblGate.SetBounds(8, 8, 940, 44);
+        Panel bar;
+        p.Controls.Add(_p1Banner);
+        _p1Banner.SetBounds(0, 0, 920, 52);
+        _p1Banner.Controls.Add(bar = new Panel { BackColor = Green, Dock = DockStyle.Left, Width = 5 });
+        _p1Banner.Controls.Add(_lblGate);
+        _lblGate.SetBounds(20, 8, 880, 36);
+        _lblGate.Font = new Font("Microsoft YaHei UI", 11F, FontStyle.Bold);
+        _lblGate.TextAlign = ContentAlignment.MiddleLeft;
         _lblGate.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-        _btnRefresh.SetBounds(8, 56, 150, 30);
+        _p1Banner.Resize += (s, e) => _lblGate.Width = _p1Banner.Width - 32;
+
+        var info = new Panel { BackColor = SoftBg, Location = new Point(0, 62), Size = new Size(920, 134), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
+        void R2(int y, string k1, Label v1, string? k2, Label? v2, bool wide = false)
+        {
+            var l1 = new Label { Text = k1, Location = new Point(18, y), Size = new Size(96, 24), ForeColor = TextMuted };
+            v1.Location = new Point(118, y); v1.Size = new Size(wide ? info.Width - 136 : 300, 24);
+            v1.Font = new Font("Microsoft YaHei UI", 9.5F, FontStyle.Bold); v1.ForeColor = TextMain;
+            info.Controls.Add(l1); info.Controls.Add(v1);
+            if (!wide && k2 != null && v2 != null)
+            {
+                var l2 = new Label { Text = k2, Location = new Point(462, y), Size = new Size(80, 24), ForeColor = TextMuted };
+                v2.Location = new Point(546, y); v2.Size = new Size(info.Width - 560, 24); v2.Font = new Font("Microsoft YaHei UI", 9.5F); v2.ForeColor = TextMain;
+                v2.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+                info.Controls.Add(l2); info.Controls.Add(v2);
+            }
+        }
+        R2(12, "制造商", _vMaker, "机型代号", _vModel);
+        R2(40, "主板料号", _vBoard, "CPU 型号", _vCpu);
+        R2(68, "核显 PCI ID", _vGpu, null, null, wide: true);
+        var r3 = new Label { Text = "主板指纹", Location = new Point(18, 98), Size = new Size(96, 24), ForeColor = TextMuted };
+        var v3 = new Label { Text = "LENOVO + 83BF + LNVNB161216 + i5-12450H + 8086:46A3", Location = new Point(118, 98), Size = new Size(720, 24), Font = new Font("Consolas", 9.5F), ForeColor = TextMain };
+        info.Controls.Add(r3); info.Controls.Add(v3);
+        info.Resize += (s, e) => { _vGpu.Width = info.Width - 136; };
+
+        _btnRefresh.SetBounds(0, 208, 140, 32);
+        StyleSecondary(_btnRefresh);
         _btnRefresh.Click += (s, e) => RefreshHardware();
-        _txtHw.SetBounds(8, 94, 940, 350);
+        var lockHint = Hint("锁“主板型号指纹”，不锁唯一出厂序列号（换主板后自己依然可用）", 152, 213, 760, 24);
+
+        _txtHw.SetBounds(0, 248, 920, 104);
         _txtHw.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
-        p.Controls.Add(_lblGate);
-        p.Controls.Add(_btnRefresh);
-        p.Controls.Add(_txtHw);
+        p.Controls.Add(info); p.Controls.Add(_btnRefresh); p.Controls.Add(lockHint); p.Controls.Add(_txtHw);
+
     }
 
     private void BuildPage2()
     {
         var p = _page[2];
-        var hint = new Label
-        {
-            AutoSize = false,
-            ForeColor = Color.DimGray,
-            Text = "粘贴 GitHub Release 地址（…/releases/tag/v1.0.0）或 releases/download 目录或 EFI zip 直链。\n" +
-                   "这一步只把 zip 下到本机缓存并跟 SHA256SUMS.txt 核对哈希——不碰任何分区、不写 EFI。"
-        };
-        hint.SetBounds(8, 6, 940, 46);
-        hint.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-        _txtUrl.SetBounds(8, 56, 940, 28);
+        p.Controls.Add(Cap("GitHub 仓库 Release 地址", 0, 4, 400));
+        p.Controls.Add(Hint("支持粘贴 Release 页面（…/releases/tag/v1.0.0）、download 目录或 zip 直链。只下载到本机缓存并核对 SHA256，绝不自动写盘。", 0, 28, 960, 24));
+
+        var urlHost = new Panel { Location = new Point(0, 58), Size = new Size(960, 40), BackColor = Color.White, BorderStyle = BorderStyle.FixedSingle, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
+        _txtUrl.Location = new Point(12, 8);
+        _txtUrl.Width = urlHost.Width - 28;
         _txtUrl.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-        _btnPickLocal.SetBounds(8, 94, 170, 30);
-        _btnDownload.SetBounds(190, 94, 270, 30);
-        _lblDl.SetBounds(8, 134, 940, 210);
-        _lblDl.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
-        _btnPickLocal.Click += BtnPickLocal_Click;
+        urlHost.Controls.Add(_txtUrl);
+        p.Controls.Add(urlHost);
+
+        _btnDownload.SetBounds(0, 110, 276, 40);
+        StylePrimary(_btnDownload, Blue, BlueHover);
+        _btnPickLocal.SetBounds(290, 110, 190, 40);
+        StyleSecondary(_btnPickLocal);
+        var offlineHint = Hint("没有 GitHub 地址或网络差时，可离线选已下载的 zip", 496, 120, 460, 24);
         _btnDownload.Click += BtnDownload_Click;
-        p.Controls.Add(hint);
-        p.Controls.Add(_txtUrl);
-        p.Controls.Add(_btnPickLocal);
-        p.Controls.Add(_btnDownload);
-        p.Controls.Add(_lblDl);
+        _btnPickLocal.Click += BtnPickLocal_Click;
+
+        Panel bar;
+        p.Controls.Add(_p2Card);
+        _p2Card.SetBounds(0, 164, 960, 186);
+        _p2Card.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
+        _p2Card.BackColor = SoftBg;
+        _p2Card.Controls.Add(bar = new Panel { Dock = DockStyle.Left, Width = 5, BackColor = Blue });
+        _p2Card.Controls.Add(_lblDl);
+        _lblDl.SetBounds(22, 14, 900, 156);
+        _lblDl.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
+        _lblDl.Font = new Font("Microsoft YaHei UI", 9.5F);
+        _lblDl.ForeColor = TextMain;
+        _p2Card.Resize += (s, e) => _lblDl.Size = new Size(_p2Card.Width - 36, _p2Card.Height - 24);
+
+        p.Controls.Add(_btnDownload); p.Controls.Add(_btnPickLocal); p.Controls.Add(offlineHint);
 
         try { if (File.Exists(SavedUrlFile)) _txtUrl.Text = File.ReadAllText(SavedUrlFile).Trim(); } catch { }
     }
@@ -165,76 +330,152 @@ public sealed class DownloaderForm : Form
     private void BuildPage3()
     {
         var p = _page[3];
-        var note = new Label
+        p.Controls.Add(Hint("第 3 步：要不要去掉启动菜单底部的 OpenCore 版本号？\n控制键是 Misc/Security/ExposeSensitiveData 的第 0x04 位。这里只做选择，还没写入任何分区。", 0, 4, 960, 44));
+
+        void BuildOpt(Panel card, Label mark, string title, string desc, string tag, bool selected)
         {
-            AutoSize = false,
-            ForeColor = Color.FromArgb(60, 64, 72),
-            Text = "第 3 步：要不要去掉菜单里那个 OpenCore 版本号？\n\n" +
-                   "它由 config.plist 的 Misc/Security/ExposeSensitiveData 的第 0x04 位控制：你现在是 6，含这一位，所以菜单里会显示版本号。\n" +
-                   "选“去掉”就是清掉这一位（6 → 2），其它位保持原样。这一步只决定将要写入的配置内容，选完也还没写盘。"
-        };
-        note.SetBounds(8, 6, 940, 130);
-        note.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-        _rbKeep.SetBounds(8, 150, 930, 26);
-        _rbStrip.SetBounds(8, 184, 930, 26);
-        _rbKeep.CheckedChanged += (s, e) => { if (_rbKeep.Checked) _hideVersion = false; };
-        _rbStrip.CheckedChanged += (s, e) => { if (_rbStrip.Checked) _hideVersion = true; };
-        p.Controls.Add(note);
-        p.Controls.Add(_rbKeep);
-        p.Controls.Add(_rbStrip);
+            card.SetBounds(0, 0, 960, 100);
+            var t = new Label { Text = title, Location = new Point(72, 16), Size = new Size(600, 26), Font = new Font("Microsoft YaHei UI", 11F, FontStyle.Bold), ForeColor = TextMain, BackColor = Color.Transparent };
+            var d = new Label { Text = desc, Location = new Point(72, 46), Size = new Size(760, 44), Font = new Font("Microsoft YaHei UI", 9F), ForeColor = TextMuted, BackColor = Color.Transparent };
+            var tg = new Label { Text = tag, TextAlign = ContentAlignment.MiddleCenter, BackColor = selected ? Blue : Color.FromArgb(226, 232, 240), ForeColor = selected ? Color.White : TextMuted, Size = new Size(84, 24), Location = new Point(850, 16), Font = new Font("Microsoft YaHei UI", 8.5F, FontStyle.Bold) };
+            mark.Location = new Point(22, 32); mark.Size = new Size(34, 34);
+            mark.ForeColor = selected ? Blue : BorderGray;
+            card.Controls.Add(mark); card.Controls.Add(t); card.Controls.Add(d); card.Controls.Add(tg);
+            tg.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            d.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            void Click(object? s, EventArgs e) { _hideVersion = ReferenceEquals(card, _optStrip); UpdateOptVisual(); }
+            card.Click += Click; t.Click += Click; d.Click += Click; mark.Click += Click; tg.Click += Click;
+            card.Tag = tg;
+        }
+        BuildOpt(_optKeep, _optKeepMark, "保留版本号", "不改 Misc/Security/ExposeSensitiveData，启动菜单底部照旧显示 OpenCore 版本号。", "默认推荐", true);
+        BuildOpt(_optStrip, _optStripMark, "去掉版本号", "把 ExposeSensitiveData 的 0x04 位清掉（例如 6 → 2），其它位保持原样，菜单底部不再显示版本号。", "不显示版本", false);
+
+        _optKeep.Location = new Point(0, 58); _optKeep.Size = new Size(960, 104); _optKeep.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        _optStrip.Location = new Point(0, 176); _optStrip.Size = new Size(960, 104); _optStrip.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        p.Controls.Add(_optKeep); p.Controls.Add(_optStrip);
+        UpdateOptVisual();
+    }
+
+    private void UpdateOptVisual()
+    {
+        foreach (var (card, mark, sel) in new[] { (_optKeep, _optKeepMark, !_hideVersion), (_optStrip, _optStripMark, _hideVersion) })
+        {
+            card.BackColor = sel ? Color.FromArgb(239, 246, 255) : Color.White;
+            mark.Text = sel ? "●" : "○";
+            mark.ForeColor = sel ? Blue : Color.FromArgb(203, 213, 225);
+            card.Paint -= OptBorderPaint!;
+            card.Tag = sel;
+            card.Paint += OptBorderPaint!;
+        }
+        _optKeep.Invalidate(); _optStrip.Invalidate();
+    }
+
+    private void OptBorderPaint(object? s, PaintEventArgs e)
+    {
+        if (s is not Panel card) return;
+        bool sel = card.Tag is bool b && b;
+        using var pen = new Pen(sel ? Blue : BorderGray, sel ? 2 : 1);
+        e.Graphics.DrawRectangle(pen, 1, 1, card.Width - 3, card.Height - 3);
+        if (card.Tag is bool _) { }
     }
 
     private void BuildPage4()
     {
         var p = _page[4];
-        _btnScan.SetBounds(8, 6, 150, 30);
-        _chkUnmount.SetBounds(172, 6, 240, 30);
-        _lstParts.SetBounds(8, 44, 520, 116);
-        _lblPart.SetBounds(538, 44, 410, 116);
-        _btnInstall.SetBounds(8, 168, 300, 38);
-        _btnForceAux.SetBounds(8, 212, 320, 30);
-        _txtVerify.SetBounds(8, 250, 940, 180);
-        _txtVerify.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
+
+        // 左列：分区选择与写入
+        var left = new Panel { Location = new Point(0, 0), Size = new Size(470, 356), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Bottom };
+        left.Controls.Add(Cap("① 选择要写入的 EFI 分区", 0, 4, 290));
+        _btnScan.SetBounds(340, 0, 124, 30);
+        StyleSecondary(_btnScan);
         _btnScan.Click += (s, e) => ScanParts();
+        left.Controls.Add(_btnScan);
+
+        _lstParts.SetBounds(0, 36, 464, 128);
+        _lstParts.Columns.Clear();
+        _lstParts.Columns.Add("磁盘", 56);
+        _lstParts.Columns.Add("分区", 56);
+        _lstParts.Columns.Add("大小", 86);
+        _lstParts.Columns.Add("类型", 230);
+        left.Controls.Add(_lstParts);
+
+        _lblPart.SetBounds(0, 170, 464, 40);
+        _lblPart.Font = new Font("Microsoft YaHei UI", 8.5F);
+        left.Controls.Add(_lblPart);
+
+        _btnInstall.SetBounds(0, 214, 464, 40);
+        StylePrimary(_btnInstall, Red, Color.FromArgb(185, 28, 28));
         _btnInstall.Click += BtnInstall_Click;
+        left.Controls.Add(_btnInstall);
+
+        left.Controls.Add(Hint("写入前必弹确认 · 自动整包备份 · 默认只写 EFI/OC，不改 BOOTx64.efi 固件引导", 0, 260, 464, 40));
+
+        _btnForceAux.SetBounds(0, 304, 300, 30);
+        StyleSecondary(_btnForceAux);
+        _btnForceAux.Font = new Font("Microsoft YaHei UI", 8.5F);
         _btnForceAux.Click += BtnForceAux_Click;
-        _lstParts.SelectedIndexChanged += LstParts_Selected;
-        p.Controls.Add(_btnScan);
-        p.Controls.Add(_chkUnmount);
-        p.Controls.Add(_lstParts);
-        p.Controls.Add(_lblPart);
-        p.Controls.Add(_btnInstall);
-        p.Controls.Add(_btnForceAux);
-        p.Controls.Add(_txtVerify);
+        left.Controls.Add(_btnForceAux);
+
+        // 右列：校验与结果
+        var right = new Panel { Location = new Point(486, 0), Size = new Size(474, 356), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom };
+        right.Controls.Add(Cap("② 写入校验与黑苹果装好检测", 0, 4, 300));
+        _chkUnmount.AutoSize = false;
+        _chkUnmount.SetBounds(right.Width - 160, 4, 160, 22);
+        _chkUnmount.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        right.Controls.Add(_chkUnmount);
+
+        _txtVerify.SetBounds(0, 36, 474, 314);
+        _txtVerify.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
+        right.Controls.Add(_txtVerify);
+
+        p.Controls.Add(left); p.Controls.Add(right);
+        // 布局自适应宽度
+        void LayoutP4()
+        {
+            int w = p.ClientSize.Width - 48;
+            int lw = (int)(w * 0.48);
+            int rw = w - lw - 16;
+            if (lw < 360 || rw < 300) return;
+            left.Width = lw;
+            _lstParts.Width = lw - 6; _lblPart.Width = lw - 6; _btnInstall.Width = lw - 6;
+            _btnScan.Left = lw - 6 - _btnScan.Width - 2;
+            _lblPart.Width = lw - 6;
+            foreach (Control c in left.Controls) if (c is Label lbl && lbl != _lblPart && lbl.Top == 260) lbl.Width = lw - 6;
+            right.Left = lw + 16; right.Width = rw; right.Height = p.ClientSize.Height - 28;
+            _txtVerify.Width = rw; _txtVerify.Height = Math.Max(120, right.Height - 44);
+            _chkUnmount.Left = rw - _chkUnmount.Width - 2;
+        }
+        p.Resize += (s, e) => LayoutP4();
+        p.VisibleChanged += (s, e) => { if (p.Visible) LayoutP4(); };
+        left.Resize += (s, e) => { _lstParts.Width = left.Width - 6; _lblPart.Width = left.Width - 6; _btnInstall.Width = left.Width - 6; _btnScan.Left = left.Width - 6 - _btnScan.Width; };
+
+        _lstParts.SelectedIndexChanged += (s, e) => _btnInstall.Enabled = !_busy && _verifiedZip != null && _lstParts.SelectedItems.Count > 0;
     }
 
     private void BuildPage5()
     {
         var p = _page[5];
-        _txtSummary.SetBounds(8, 6, 940, 330);
+        Panel bar;
+        var banner = AccentCard(Color.FromArgb(236, 253, 245), Green, out bar);
+        banner.Location = new Point(0, 2); banner.Size = new Size(960, 44);
+        var ok = new Label { Text = "✔  流程完成 — 下面是本次实际做了什么（未勾选的项目一律保持原样）", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(14, 0, 0, 0), Font = new Font("Microsoft YaHei UI", 10.5F, FontStyle.Bold), ForeColor = Color.FromArgb(21, 128, 61), BackColor = Color.Transparent };
+        banner.Controls.Add(ok);
+        p.Controls.Add(banner);
+
+        _txtSummary.SetBounds(0, 56, 960, 256);
         _txtSummary.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
-        _btnOpenBk.SetBounds(8, 344, 150, 30);
-        _btnOpenCache.SetBounds(170, 344, 170, 30);
+        p.Controls.Add(_txtSummary);
+
+        _btnOpenBk.SetBounds(0, 322, 150, 32);
+        StyleSecondary(_btnOpenBk);
+        _btnOpenCache.SetBounds(164, 322, 170, 32);
+        StyleSecondary(_btnOpenCache);
         _btnOpenBk.Click += (s, e) => OpenFolder(_backupDir);
         _btnOpenCache.Click += (s, e) => OpenFolder(_cacheRoot);
-        p.Controls.Add(_txtSummary);
-        p.Controls.Add(_btnOpenBk);
-        p.Controls.Add(_btnOpenCache);
+        p.Controls.Add(_btnOpenBk); p.Controls.Add(_btnOpenCache);
     }
 
     // ---------------- 步骤控制 ----------------
-
-    private static string StepTitle(int s)
-    {
-        switch (s)
-        {
-            case 1: return "第 1 步 / 共 5 步：主板与机型强校验（不是这台机器就到此为止）";
-            case 2: return "第 2 步 / 共 5 步：从 GitHub 下载 EFI 并校验哈希（只下载，不安装）";
-            case 3: return "第 3 步 / 共 5 步：要不要去掉菜单里的 OpenCore 版本号？";
-            case 4: return "第 4 步 / 共 5 步：选分区 → 确认写入 → 校验安装 → 判断黑苹果是否已装好";
-            default: return "第 5 步 / 共 5 步：完成";
-        }
-    }
 
     private bool CanProceed(int s)
     {
@@ -252,11 +493,19 @@ public sealed class DownloaderForm : Form
         if (s < 1 || s > TotalSteps) return;
         _step = s;
         for (int i = 1; i <= TotalSteps; i++) _page[i].Visible = (i == s);
-        _lblTitle.Text = StepTitle(s);
+        _stepBar.Invalidate();
         _btnBack.Enabled = !_busy && s > 1;
-        _btnNext.Text = s == TotalSteps ? "完成" : "下一步 ▶";
+        _btnNext.Text = s == TotalSteps ? "完成 ✓" : "下一步 →";
         _btnNext.Enabled = !_busy && CanProceed(s);
-        _btnInstall.Enabled = !_busy && _verifiedZip != null && _lstParts.SelectedIndex >= 0;
+        _btnInstall.Enabled = !_busy && _verifiedZip != null && _lstParts.SelectedItems.Count > 0;
+        _stepCaption.Text = s switch
+        {
+            1 => "通过硬件校验后才能继续",
+            2 => "这一步只把文件下载到电脑里，不写硬盘",
+            3 => "不选“去掉”就保持原样",
+            4 => _installed ? "已完成写入，可进入下一步" : "先扫描分区，选定后确认写入",
+            _ => "可以安全关闭窗口"
+        };
         if (s == 5) BuildSummary();
     }
 
@@ -265,18 +514,20 @@ public sealed class DownloaderForm : Form
         if (_busy) return;
         if (!CanProceed(_step))
         {
-            string why;
-            if (_step == 1) why = "硬件强校验没通过，不能继续（这不是本程序支持的那台机器）。";
-            else if (_step == 2) why = "还没有校验通过的 EFI 包。先在第 2 步下载并校验，或选本地 zip。";
-            else if (_step == 4) why = "还没完成写入。先在第 4 步扫描、选中分区并确认写入。";
-            else why = "当前步骤条件还没满足。";
+            string why = _step switch
+            {
+                1 => "硬件强校验没通过，不能继续（这不是本程序支持的那台机器）。",
+                2 => "还没有校验通过的 EFI 包。先在第 2 步下载并校验，或选本地 zip。",
+                4 => "还没完成写入。先在第 4 步扫描、选中分区并确认写入。",
+                _ => "当前步骤条件还没满足。"
+            };
             MessageBox.Show(this, why, "还不能进入下一步", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
         if (_step == 3)
         {
-            _hideVersion = _rbStrip.Checked;
-            Log(_hideVersion ? "第 3 步回答：去掉菜单版本号（ExposeSensitiveData 清 0x04 位）。" : "第 3 步回答：保留版本号，不做改动。");
+            _hideVersion = _optStrip.Tag is bool b && b;
+            Log(_hideVersion ? "第 3 步选择：去掉菜单版本号（ExposeSensitiveData 清 0x04 位）。" : "第 3 步选择：保留版本号，不做改动。");
         }
         if (_step == TotalSteps) { Close(); return; }
         ShowStep(_step + 1);
@@ -293,7 +544,7 @@ public sealed class DownloaderForm : Form
         _btnPickLocal.Enabled = !busy;
         _btnScan.Enabled = !busy;
         _btnRefresh.Enabled = !busy;
-        _btnInstall.Enabled = !busy && _verifiedZip != null && _lstParts.SelectedIndex >= 0;
+        _btnInstall.Enabled = !busy && _verifiedZip != null && _lstParts.SelectedItems.Count > 0;
         Application.DoEvents();
     }
 
@@ -315,7 +566,7 @@ public sealed class DownloaderForm : Form
         catch { }
     }
 
-    // ---------------- 第1步 ----------------
+    // ---------------- 第1步逻辑 ----------------
 
     private void RefreshHardware()
     {
@@ -324,23 +575,21 @@ public sealed class DownloaderForm : Form
             _profile = WindowsHardwareProbe.Read();
             _gate = HardwareGate.EvaluateWindows(_profile);
             _lblGate.Text = _gate.Allowed
-                ? "✔ 硬件强校验通过：这就是本程序支持的那台机器（83BF / LNVNB161216 / i5-12450H / 8086:46A3）"
-                : "✘ 硬件强校验未通过，本程序拒绝为这台机器下载或部署（只有原机型、原主板可用）";
-            _lblGate.ForeColor = _gate.Allowed ? Color.FromArgb(22, 130, 70) : Color.FromArgb(196, 62, 45);
+                ? "✔  硬件强校验通过：这就是本程序支持的那台机器"
+                : "✘  硬件强校验未通过，拒绝为这台机器下载或部署";
+            _lblGate.ForeColor = _gate.Allowed ? Color.FromArgb(21, 128, 61) : Color.FromArgb(185, 28, 28);
+            _p1Banner.BackColor = _gate.Allowed ? Color.FromArgb(236, 253, 245) : Color.FromArgb(254, 242, 242);
+            foreach (Control c in _p1Banner.Controls) if (c is Panel bar) bar.BackColor = _gate.Allowed ? Green : Red;
+
+            _vMaker.Text = _profile.Manufacturer;
+            _vModel.Text = _profile.Model + "（SystemProductName: " + _profile.SystemProductName + "）";
+            _vBoard.Text = _profile.BoardProduct;
+            _vCpu.Text = _profile.CpuName;
+            _vGpu.Text = string.Join(", ", _profile.GpuPciIds ?? new List<string>());
 
             var sb = new System.Text.StringBuilder();
-            sb.AppendLine("制造商 : " + _profile.Manufacturer);
-            sb.AppendLine("机型型号: " + _profile.Model + "    SystemProductName: " + _profile.SystemProductName);
-            sb.AppendLine("主板型号: " + _profile.BoardProduct + "    主板厂商: " + _profile.BoardManufacturer);
-            sb.AppendLine("CPU     : " + _profile.CpuName);
-            sb.AppendLine("显卡 ID : " + string.Join(", ", _profile.GpuPciIds ?? new List<string>()));
-            sb.AppendLine();
-            sb.AppendLine("—— 校验明细 ——");
             foreach (var x in _gate.Passed) sb.AppendLine("  [通过]   " + x);
             foreach (var x in _gate.Failures) sb.AppendLine("  [未通过] " + x);
-            sb.AppendLine();
-            sb.AppendLine("说明：锁的是“主板型号指纹”（LENOVO + 83BF + LNVNB161216 + i5-12450H + 8086:46A3），");
-            sb.AppendLine("      故意不锁主板唯一出厂序列号——锁了以后你换主板，自己也用不了。");
             _txtHw.Text = sb.ToString();
             Log(_gate.Allowed ? "硬件校验通过。" : "硬件校验未通过：" + string.Join("；", _gate.Failures));
             ShowStep(_step);
@@ -348,12 +597,11 @@ public sealed class DownloaderForm : Form
         catch (Exception ex)
         {
             _lblGate.Text = "读取硬件信息失败：" + ex.Message;
-            _lblGate.ForeColor = Color.FromArgb(196, 62, 45);
             _btnNext.Enabled = false;
         }
     }
 
-    // ---------------- 第2步 ----------------
+    // ---------------- 第2步逻辑 ----------------
 
     private void BtnPickLocal_Click(object? s, EventArgs e)
     {
@@ -362,10 +610,10 @@ public sealed class DownloaderForm : Form
         _verifiedZip = ofd.FileName;
         _verifiedSha = "";
         _verifiedSize = new FileInfo(ofd.FileName).Length;
-        _srcDesc = "本地 zip（没有 SHA256SUMS 可比对，只做了结构校验）";
-        _lblDl.ForeColor = Color.FromArgb(160, 110, 20);
-        _lblDl.Text = "已选本地包：" + ofd.FileName + "\n大小 " + (_verifiedSize / 1024.0 / 1024.0).ToString("F1") + " MB\n\n" +
-                      "注意：本地包没法跟官方哈希比对。安装时仍会校验 OpenCore.efi 是否有效、WhateverXe 是否合规、内部文件清单是否完整，但无法证明这个 zip 没被改过。";
+        _srcDesc = "本地 zip（未比对官方哈希）";
+        _lblDl.ForeColor = Color.FromArgb(161, 98, 7);
+        _lblDl.Text = "已选本地包（尚未安装）：\n" + ofd.FileName + "\n\n大小：" + (_verifiedSize / 1024.0 / 1024.0).ToString("F1") + " MB\n\n" +
+                      "提示：本地包无法与官方 SHA256SUMS 比对，写入时仍会检查 OpenCore.efi、驱动合规与文件清单。";
         Log("已选本地 EFI zip: " + ofd.FileName);
         ShowStep(_step);
     }
@@ -387,10 +635,11 @@ public sealed class DownloaderForm : Form
             _verifiedSha = res.ZipSha256;
             _verifiedSize = res.Bytes;
             _srcDesc = "GitHub Release（已与 SHA256SUMS.txt 核对哈希）";
-            _lblDl.ForeColor = Color.FromArgb(22, 130, 70);
-            _lblDl.Text = "✔ 下载并校验通过（还没有安装）\n\n保存位置：" + res.ZipPath +
-                          "\n大小：" + (res.Bytes / 1024.0 / 1024.0).ToString("F1") + " MB" +
-                          "\nSHA-256：" + res.ZipSha256;
+            _lblDl.ForeColor = Color.FromArgb(21, 128, 61);
+            _lblDl.Text = "✔  下载并校验通过 —— 还没有安装，点“下一步”继续\n\n" +
+                          "保存位置：" + res.ZipPath + "\n" +
+                          "文件大小：" + (res.Bytes / 1024.0 / 1024.0).ToString("F1") + " MB\n" +
+                          "SHA-256：" + res.ZipSha256;
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(SavedUrlFile)!);
@@ -401,8 +650,8 @@ public sealed class DownloaderForm : Form
         catch (Exception ex)
         {
             _verifiedZip = null;
-            _lblDl.ForeColor = Color.FromArgb(196, 62, 45);
-            _lblDl.Text = "✘ 下载或校验失败：\n" + ex.Message + "\n\n（什么都没写入你的电脑，可以改地址重试，或改用本地 zip）";
+            _lblDl.ForeColor = Color.FromArgb(185, 28, 28);
+            _lblDl.Text = "✘  下载或校验失败（没有写入任何分区）：\n\n" + ex.Message;
             Log("下载失败: " + ex.Message);
         }
         finally
@@ -412,32 +661,34 @@ public sealed class DownloaderForm : Form
         }
     }
 
-    // ---------------- 第4步 ----------------
+    // ---------------- 第4步逻辑 ----------------
 
     private void ScanParts()
     {
         _parts = EspHelper.ListEspPartitions();
         _lstParts.Items.Clear();
-        foreach (var x in _parts) _lstParts.Items.Add("磁盘 " + x.DiskNumber + " · 分区 " + x.PartitionNumber + " · " + x.SizeText + " · " + x.TypeText);
+        foreach (var x in _parts)
+        {
+            var item = new ListViewItem(x.DiskNumber.ToString());
+            item.SubItems.Add(x.PartitionNumber.ToString());
+            item.SubItems.Add(x.SizeText);
+            item.SubItems.Add(x.TypeText);
+            _lstParts.Items.Add(item);
+        }
         _lblPart.Text = _parts.Count == 0
-            ? "没扫到 EFI 系统分区。可以在“磁盘管理”里确认一下，或自己给 EFI 分区挂个盘符再来。"
-            : "共扫到 " + _parts.Count + " 个 EFI 系统分区。请你自己选一个——程序不会替你挑。\n选错分区可能覆盖错误的引导，选完还会再确认一次。";
+            ? "没扫到 EFI 系统分区，可在“磁盘管理”里确认后再试。"
+            : "共 " + _parts.Count + " 个 EFI 分区。请你自己选一个，程序不会替你挑。";
         Log("扫描 EFI 分区：找到 " + _parts.Count + " 个。");
-        _btnInstall.Enabled = !_busy && _verifiedZip != null && _lstParts.SelectedIndex >= 0;
-    }
-
-    private void LstParts_Selected(object? s, EventArgs e)
-    {
-        _btnInstall.Enabled = !_busy && _verifiedZip != null && _lstParts.SelectedIndex >= 0;
+        _btnInstall.Enabled = !_busy && _verifiedZip != null && _lstParts.SelectedItems.Count > 0;
     }
 
     private async void BtnInstall_Click(object? s, EventArgs e)
     {
         if (_busy) return;
         if (_verifiedZip == null) { MessageBox.Show(this, "还没有校验通过的 EFI 包。", "缺少安装包"); return; }
-        if (_lstParts.SelectedIndex < 0) { MessageBox.Show(this, "先在列表里选一个 EFI 分区。", "还没选分区"); return; }
+        if (_lstParts.SelectedItems.Count == 0) { MessageBox.Show(this, "先在列表里选一个 EFI 分区。", "还没选分区"); return; }
 
-        var info = _parts[_lstParts.SelectedIndex];
+        var info = _parts[_lstParts.SelectedItems[0].Index];
         var ans = MessageBox.Show(this,
             "要把 EFI 写入下面这个 Windows EFI 分区吗？\n\n" +
             "磁盘 " + info.DiskNumber + " · 分区 " + info.PartitionNumber + " · " + info.SizeText + "\n\n" +
@@ -470,9 +721,8 @@ public sealed class DownloaderForm : Form
             _txtVerify.AppendText("—— 部署校验 ——" + Environment.NewLine);
             _txtVerify.AppendText("写入目标：" + _espRoot + Environment.NewLine);
             _txtVerify.AppendText("备份目录：" + outcome.BackupDir + Environment.NewLine);
-            _txtVerify.AppendText("影响文件：" + outcome.AffectedFiles + " 个" + Environment.NewLine);
-            _txtVerify.AppendText(outcome.Message + Environment.NewLine + Environment.NewLine);
-            _txtVerify.AppendText("—— 黑苹果到底装好没有（只读检测，不改任何东西） ——" + Environment.NewLine);
+            _txtVerify.AppendText("影响文件：" + outcome.AffectedFiles + " 个" + Environment.NewLine + Environment.NewLine);
+            _txtVerify.AppendText("—— 黑苹果到底装好没有（只读检测） ——" + Environment.NewLine);
 
             var probe = await Task.Run(() => MacOsProbe.Check(_espRoot));
             _macProbe = probe;
@@ -486,14 +736,13 @@ public sealed class DownloaderForm : Form
                     "校验结果：黑苹果已经装好了（检测到 macOS 卷，且 EFI/OC 就位）。\n\n" +
                     "要不要顺手收起那几项（Recovery / Reset NVRAM / 安装器等辅助启动项）？\n" +
                     "选“是”会把 HideAuxiliary 改为 true（启动时按空格仍能临时展开）；选“否”就完全不动配置。",
-                    "第 4 步：要不要收起那几项？", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+                    "要不要收起那几项？", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
                 if (ask == DialogResult.Yes) await ApplyAuxAsync();
                 else Log("你选择了不收起辅助项，config.plist 保持原样。");
             }
             else
             {
-                _txtVerify.AppendText(Environment.NewLine +
-                    "→ 还没通过“黑苹果已装好”校验，所以没有问你要不要收起辅助项。等你把 macOS 装完再跑一次，或点下面的按钮人工确认。" + Environment.NewLine);
+                _txtVerify.AppendText(Environment.NewLine + "→ 还没通过“黑苹果已装好”校验，所以没有问你要不要收起辅助项。" + Environment.NewLine);
                 _btnForceAux.Visible = true;
                 Log("未通过“黑苹果已装好”校验：没有自动询问收起辅助项。");
             }
@@ -537,11 +786,7 @@ public sealed class DownloaderForm : Form
             Log("收起辅助项失败: " + ex.Message);
             MessageBox.Show(this, ex.Message, "失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
-        finally
-        {
-            SetBusy(false);
-            ShowStep(_step);
-        }
+        finally { SetBusy(false); ShowStep(_step); }
     }
 
     private async Task ApplyAuxAsync()
@@ -557,33 +802,27 @@ public sealed class DownloaderForm : Form
         }
     }
 
-    // ---------------- 第5步 ----------------
+    // ---------------- 第5步逻辑 ----------------
 
     private void BuildSummary()
     {
         var sb = new System.Text.StringBuilder();
-        sb.AppendLine("全部完成。下面是这次实际做了什么：");
+        sb.AppendLine("机器：" + _profile.Manufacturer + " " + _profile.Model + "  /  主板 " + _profile.BoardProduct + "  /  " + _profile.CpuName);
+        sb.AppendLine("包来源：" + (string.IsNullOrEmpty(_srcDesc) ? "无" : _srcDesc));
+        if (_verifiedZip != null) sb.AppendLine("包路径：" + _verifiedZip);
+        if (!string.IsNullOrEmpty(_verifiedSha)) sb.AppendLine("包哈希：" + _verifiedSha);
         sb.AppendLine();
-        sb.AppendLine("【机器】" + _profile.Manufacturer + " " + _profile.Model + "  主板 " + _profile.BoardProduct + "  " + _profile.CpuName);
-        sb.AppendLine("【包来源】" + (string.IsNullOrEmpty(_srcDesc) ? "无" : _srcDesc));
-        if (_verifiedZip != null) sb.AppendLine("【包路径】" + _verifiedZip);
-        if (!string.IsNullOrEmpty(_verifiedSha)) sb.AppendLine("【包哈希】" + _verifiedSha);
-        sb.AppendLine();
-        sb.AppendLine("【是否写入 EFI 分区】" + (_installed ? "是（" + _espRoot + "）" : "没有写入"));
-        sb.AppendLine("【备份目录】" + (string.IsNullOrEmpty(_backupDir) ? "无" : _backupDir));
-        sb.AppendLine();
-        sb.AppendLine("【第 3 步：版本号】" + (_hideVersion ? "已去掉（ExposeSensitiveData 清 0x04 位）" : "保留，未改动"));
-        sb.AppendLine("【收起辅助项】" + (_auxHidden ? "已收起（HideAuxiliary = true）" : "未收起，未改动"));
+        sb.AppendLine("是否写入 EFI 分区：" + (_installed ? "是（" + _espRoot + "）" : "没有写入"));
+        sb.AppendLine("备份目录：" + (string.IsNullOrEmpty(_backupDir) ? "无" : _backupDir));
+        sb.AppendLine("版本号：" + (_hideVersion ? "已去掉（ExposeSensitiveData 清 0x04 位）" : "保留，未改动"));
+        sb.AppendLine("收起辅助项：" + (_auxHidden ? "已收起（HideAuxiliary = true）" : "未收起，未改动"));
         foreach (var c in _auxChanges) sb.AppendLine("    · " + c);
-        sb.AppendLine();
         if (_macProbe != null)
         {
-            sb.AppendLine("【黑苹果装好没有】" + (_macProbe.FullyInstalled ? "已装好（macOS 卷 + EFI/OC 都检测到）" : "未通过自动校验"));
-            foreach (var d in _macProbe.Details) sb.AppendLine("    · " + d);
-            sb.AppendLine();
+            sb.AppendLine("黑苹果装好检测：" + (_macProbe.FullyInstalled ? "已装好（macOS 卷 + EFI/OC 都检测到）" : "未通过自动校验"));
         }
-        sb.AppendLine("【回滚方法】把备份目录里的 OC 目录换回 EFI/OC 即可；若改动过 BOOTx64.efi，用同目录的 BOOTx64.efi.before 还原。");
-        sb.AppendLine("【免责】界面尚未在真机点击实测；写入与回滚逻辑由自动化测试覆盖。第一次用之前，请先确认备份目录里确实有东西。");
+        sb.AppendLine();
+        sb.AppendLine("回滚方法：把备份目录里的 OC 目录换回 EFI/OC 即可；若改动过 BOOTx64.efi，用 BOOTx64.efi.before 还原。");
         _txtSummary.Text = sb.ToString();
     }
 }
