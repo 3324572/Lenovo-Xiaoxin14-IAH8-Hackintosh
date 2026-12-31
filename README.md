@@ -59,25 +59,24 @@ Windows 一键 EFI 下载助手（只下载不写盘、五步确认）：https:/
 
 | 版本 | 二进制大小 | SHA-256 | 实测情况与下载位置 |
 |---|---|---|---|
-| **真机实测通过的补丁版（推荐）** | 1,822,115 B | `EE492344FFC836F64EC9A0380E3A2544BA61D38C9E0A98134F3BC0130DFD080D` | 在联想小新 14 IAH8 真机上实测通过：Metal 加速正常，无竖条、白竖条、绿杠，壁纸正常，不卡死。<br>下载：[Release 直接下载 zip](https://github.com/3324572/Lenovo-Xiaoxin14-IAH8-Hackintosh/releases/download/v1.0.0/WhateverXe-EE492344-Verified.zip)，或仓库目录 [`Prebuilt/WhateverXe-EE492344-verified.kext`](Prebuilt/WhateverXe-EE492344-verified.kext)。**默认 EFI 包里装的不是这一版**，想用这一版需手动替换。 |
-| **同源重编译补丁版（EFI 默认自带）** | 1,820,756 B | `2C2C65CD7578E5985AF3C8D73329A806092C16D1B8CC0FD4EEE9BD219455A282` | 源码和补丁与上一版相同，在云电脑上重新编译（上游 commit `6a92835`）。两次干净构建字节一致，8,382 条重定位模拟、未定义符号比对（与官方版 396 对 396）和 7 组单元测试均通过。<br>文件位置：仓库与 EFI 包内的 `EFI/OC/Kexts/WhateverXe.kext/Contents/MacOS/WhateverXe`。<br>**这个编译产物还没在真机上开机实测过**，管理器里会标注“待真机复测”。 |
+| **真机实测通过的补丁版（推荐）** | 1,822,115 B | `EE492344FFC836F64EC9A0380E3A2544BA61D38C9E0A98134F3BC0130DFD080D` | 在联想小新 14 IAH8 真机上实测通过：Metal 加速正常，无竖条、白竖条、绿杠，壁纸正常，不卡死。<br>下载：[Release 直接下载 zip](https://github.com/3324572/Lenovo-Xiaoxin14-IAH8-Hackintosh/releases/download/v1.0.0/WhateverXe-EE492344-Verified.zip)，或仓库目录 [`Prebuilt/WhateverXe-EE492344-verified.kext`](Prebuilt/WhateverXe-EE492344-verified.kext)。**安装向导和 EFI 安装包默认装的就是这一版。** |
+| **同源重编译补丁版（备查）** | 1,820,756 B | `2C2C65CD7578E5985AF3C8D73329A806092C16D1B8CC0FD4EEE9BD219455A282` | 源码和补丁与上一版相同，在云电脑上重新编译（上游 commit `6a92835`）。两次干净构建字节一致，8,382 条重定位模拟、未定义符号比对（与官方版 396 对 396）和 7 组单元测试均通过。<br>文件位置：[`Prebuilt/WhateverXe-2C2C65-crossbuild.kext`](Prebuilt/WhateverXe-2C2C65-crossbuild.kext)（默认 EFI 包现已换成上面的实测版）。<br>**这个编译产物还没在真机上开机实测过**，管理器里会标注“待真机复测”。 |
 | **官方原版 0.9.0（回退用）** | 1,865,936 B | `3F5AF800B8DAB5B435E56DA0BFDCE9F4DCF39CC117DDB330107904F715948989` | WhateverXe 官方原版。Metal 正常，但开机/关机可能出现白条。<br>下载：Release 里的 `Recovery-Official-WhateverXe-0.9.0.zip`，或仓库 `Recovery/Official-WhateverXe-0.9.0-kext.zip`，两个管理器里也内置了离线回退。 |
 
 另外，开发早期曾编译出三个会导致卡死的坏版本，哈希前缀 `5795FC13…`、`B573942E…`、`12F4F605…` 已写进 `Tools/verify_repo.py` 的拦截名单，自检时会直接拦住，不会打进包里。
 
 ---
 
-## 三、怎么换成真机实测通过的驱动？
+## 三、关于默认驱动和序列号
 
-不想手动替换的话，下载 Release 里的 Windows 版驱动管理工具（`WEXGuard-Manager-Windows-v1.0.0.zip`），在工具里选中 `EE492344…` 这个版本的驱动文件再执行。它会先完整备份现有的 `OC` 文件夹，只替换 `WhateverXe.kext`，不动你的 `config.plist`、序列号和 ACPI。
+现在安装向导、`Lenovo-Xiaoxin14-IAH8-EFI-v1.0.0.zip` 以及仓库里的 `EFI/OC` 默认打包的都是上表第一行的 `EE492344…` 真机实测版驱动。如果你之前在安装向导里下载过旧 EFI 包，重新打开向导点“重新下载”即可拿到新包。
 
-手动替换也很简单：
+如果你想换回重编译版或官方 0.9.0：
 
-1. 挂载你的 EFI 分区（可用 Explorer++ 或 `mountvol`），找到 `EFI\OC\Kexts\WhateverXe.kext\Contents\MacOS\WhateverXe`。
-2. 先备份原来的 `WhateverXe` 文件，再把它替换成上面下载包里 `WhateverXe.kext\Contents\MacOS\WhateverXe` 里的同名文件。
-3. 其他 `Info.plist`、`config.plist` 都不用动。如果之后遇到显示问题，把备份换回去即可，或者换官方 0.9.0 回退包。
+- 用 Release 里的驱动管理工具选中对应的 `WhateverXe.kext` 文件夹执行替换；它会先备份整个 `OC`，不动你的 `config.plist`、序列号和 ACPI。
+- 手动替换：挂载 EFI 分区，备份并替换 `EFI\OC\Kexts\WhateverXe.kext\Contents\MacOS\WhateverXe` 这一个文件即可。
 
-仓库根目录的 `EFI/OC/config.plist` 是一份脱敏后的通用模板，序列号是占位符，两个依赖 DSDT 改名的 SSDT 默认禁用。直接用完整 EFI 前，请先在 ProperTree 或 OpenCore Auxiliary Tools 里填入你自己的序列号。
+仓库根目录的 `EFI/OC/config.plist` 是脱敏后的通用模板，序列号是占位符，两个依赖 DSDT 改名的 SSDT 默认禁用。直接用完整 EFI 前，请先填入你自己的序列号。
 
 ---
 
