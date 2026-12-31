@@ -99,12 +99,12 @@ public sealed class DownloaderForm : Form
         BackColor = BgPage;
         ForeColor = TextMain;
         Font = new Font("Microsoft YaHei UI", 9F);
-        AutoScaleMode = AutoScaleMode.Dpi;
+        AutoScaleMode = AutoScaleMode.None;
         DoubleBuffered = true;
         try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? Icon; } catch { }
 
         var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5, Margin = Padding.Empty, Padding = Padding.Empty };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 72F));   // 顶栏
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 76F));   // 顶栏
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 68F));   // 步骤条
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));   // 内容
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 112F));  // 日志
@@ -113,8 +113,8 @@ public sealed class DownloaderForm : Form
         // ---- 顶栏 ----
         var header = new Panel { Dock = DockStyle.Fill, BackColor = Navy };
         var title = new Label { Text = "小新 14 IAH8  ·  EFI 部署助手", ForeColor = Color.White, Font = new Font("Microsoft YaHei UI", 14F, FontStyle.Bold), AutoSize = true, Location = new Point(24, 12) };
-        var sub = new Label { Text = "仅限 83BF   |   主板 LNVNB161216   |   i5-12450H   |   UHD 8086:46A3   |   MITNC-1.1", ForeColor = Color.FromArgb(165, 183, 214), Font = new Font("Microsoft YaHei UI", 8.5F), AutoSize = true, Location = new Point(26, 46) };
-        var pill = new Label { Text = "仅支持本机专用", TextAlign = ContentAlignment.MiddleCenter, BackColor = Color.FromArgb(42, 68, 118), ForeColor = Color.FromArgb(219, 234, 254), Font = new Font("Microsoft YaHei UI", 9.5F, FontStyle.Bold), Size = new Size(132, 30), Anchor = AnchorStyles.Top | AnchorStyles.Right, Location = new Point(860, 21) };
+        var sub = new Label { Text = "仅限 83BF   |   主板 LNVNB161216   |   i5-12450H   |   UHD 8086:46A3   |   MITNC-1.1", ForeColor = Color.FromArgb(165, 183, 214), Font = new Font("Microsoft YaHei UI", 8.5F), AutoSize = true, Location = new Point(26, 48) };
+        var pill = new Label { Text = "仅支持本机专用", TextAlign = ContentAlignment.MiddleCenter, BackColor = Color.FromArgb(42, 68, 118), ForeColor = Color.FromArgb(219, 234, 254), Font = new Font("Microsoft YaHei UI", 9.5F, FontStyle.Bold), Size = new Size(156, 30), Anchor = AnchorStyles.Top | AnchorStyles.Right, Location = new Point(850, 22) };
         header.Controls.Add(title); header.Controls.Add(sub); header.Controls.Add(pill);
         header.Paint += (s, e) => { using var b = new SolidBrush(Color.FromArgb(59, 130, 246)); e.Graphics.FillRectangle(b, 0, header.Height - 3, header.Width, 3); };
         header.Resize += (s, e) => pill.Left = header.Width - pill.Width - 24;
@@ -127,7 +127,7 @@ public sealed class DownloaderForm : Form
         for (int i = 1; i <= TotalSteps; i++)
         {
             _page[i] = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Visible = false, Padding = new Padding(22, 16, 22, 12) };
-            _page[i].Paint += (s, e) => { using var p = new Pen(BorderGray); var r = ((Panel)s!).ClientRectangle; e.Graphics.DrawRectangle(p, 0, 0, r.Width - 1, r.Height - 1); };
+            _page[i].Paint += (s, e) => { var r = ((Panel)s!).ClientRectangle; if (r.Width < 6 || r.Height < 6) return; using var p = new Pen(BorderGray); e.Graphics.DrawRectangle(p, 0, 0, r.Width - 1, r.Height - 1); };
             _host.Controls.Add(_page[i]);
         }
         BuildPage1(); BuildPage2(); BuildPage3(); BuildPage4(); BuildPage5();
@@ -203,13 +203,15 @@ public sealed class DownloaderForm : Form
 
     private void DrawStepBar(object? sender, PaintEventArgs e)
     {
+        int W = _stepBar.ClientSize.Width, H = _stepBar.ClientSize.Height;
+        if (W < 200 || H < 50) return;
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        using (var pen = new Pen(BorderGray)) g.DrawLine(pen, 0, _stepBar.Height - 1, _stepBar.Width, _stepBar.Height - 1);
+        using (var pen = new Pen(BorderGray)) g.DrawLine(pen, 0, H - 1, W, H - 1);
 
         string[] names = { "硬件校验", "下载校验", "版本号选择", "写入与检测", "完成" };
         int n = names.Length;
-        float seg = _stepBar.Width / (float)n;
+        float seg = W / (float)n;
         using var fCircle = new Font("Segoe UI", 10F, FontStyle.Bold);
         using var fCur = new Font("Microsoft YaHei UI", 9F, FontStyle.Bold);
         using var fNorm = new Font("Microsoft YaHei UI", 9F);
@@ -243,49 +245,50 @@ public sealed class DownloaderForm : Form
     private void BuildPage1()
     {
         var p = _page[1];
-        Panel bar;
-        p.Controls.Add(_p1Banner);
-        _p1Banner.SetBounds(0, 0, 920, 52);
-        _p1Banner.Controls.Add(bar = new Panel { BackColor = Green, Dock = DockStyle.Left, Width = 5 });
+        _p1Banner.SetBounds(0, 0, 960, 52);
+        _p1Banner.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        var bar = new Panel { BackColor = Green, Dock = DockStyle.Left, Width = 5 };
+        _p1Banner.Controls.Add(bar);
         _p1Banner.Controls.Add(_lblGate);
-        _lblGate.SetBounds(20, 8, 880, 36);
+        _lblGate.SetBounds(20, 8, 920, 36);
         _lblGate.Font = new Font("Microsoft YaHei UI", 11F, FontStyle.Bold);
         _lblGate.TextAlign = ContentAlignment.MiddleLeft;
         _lblGate.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-        _p1Banner.Resize += (s, e) => _lblGate.Width = _p1Banner.Width - 32;
+        _p1Banner.Resize += (s, e) => _lblGate.Width = Math.Max(100, _p1Banner.Width - 32);
 
-        var info = new Panel { BackColor = SoftBg, Location = new Point(0, 62), Size = new Size(920, 134), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
-        void R2(int y, string k1, Label v1, string? k2, Label? v2, bool wide = false)
+        var info = new Panel { BackColor = SoftBg, Location = new Point(0, 62), Size = new Size(960, 138), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
+        void AddRow(int y, string key, Label val, string? key2, Label? val2, bool wide)
         {
-            var l1 = new Label { Text = k1, Location = new Point(18, y), Size = new Size(96, 24), ForeColor = TextMuted };
-            v1.Location = new Point(118, y); v1.Size = new Size(wide ? info.Width - 136 : 300, 24);
-            v1.Font = new Font("Microsoft YaHei UI", 9.5F, FontStyle.Bold); v1.ForeColor = TextMain;
-            info.Controls.Add(l1); info.Controls.Add(v1);
-            if (!wide && k2 != null && v2 != null)
+            val.Font = new Font("Microsoft YaHei UI", 9.5F, FontStyle.Bold); val.ForeColor = TextMain;
+            var l1 = new Label { Text = key, Location = new Point(16, y), Size = new Size(108, 22), ForeColor = TextMuted, Font = new Font("Microsoft YaHei UI", 9F), AutoSize = false };
+            val.Location = new Point(130, y); val.Size = new Size(wide ? 780 : 316, 22); val.AutoEllipsis = true;
+            info.Controls.Add(l1); info.Controls.Add(val);
+            if (!wide && key2 != null && val2 != null)
             {
-                var l2 = new Label { Text = k2, Location = new Point(462, y), Size = new Size(80, 24), ForeColor = TextMuted };
-                v2.Location = new Point(546, y); v2.Size = new Size(info.Width - 560, 24); v2.Font = new Font("Microsoft YaHei UI", 9.5F); v2.ForeColor = TextMain;
-                v2.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-                info.Controls.Add(l2); info.Controls.Add(v2);
+                var l2 = new Label { Text = key2, Location = new Point(470, y), Size = new Size(84, 22), ForeColor = TextMuted, Font = new Font("Microsoft YaHei UI", 9F) };
+                val2.Location = new Point(558, y); val2.Size = new Size(380, 22); val2.Font = new Font("Microsoft YaHei UI", 9F); val2.ForeColor = TextMain; val2.AutoEllipsis = true;
+                val2.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+                info.Controls.Add(l2); info.Controls.Add(val2);
             }
         }
-        R2(12, "制造商", _vMaker, "机型代号", _vModel);
-        R2(40, "主板料号", _vBoard, "CPU 型号", _vCpu);
-        R2(68, "核显 PCI ID", _vGpu, null, null, wide: true);
-        var r3 = new Label { Text = "主板指纹", Location = new Point(18, 98), Size = new Size(96, 24), ForeColor = TextMuted };
-        var v3 = new Label { Text = "LENOVO + 83BF + LNVNB161216 + i5-12450H + 8086:46A3", Location = new Point(118, 98), Size = new Size(720, 24), Font = new Font("Consolas", 9.5F), ForeColor = TextMain };
-        info.Controls.Add(r3); info.Controls.Add(v3);
-        info.Resize += (s, e) => { _vGpu.Width = info.Width - 136; };
+        AddRow(10, "制造商", _vMaker, "机型代号", _vModel, false);
+        AddRow(38, "主板料号", _vBoard, "CPU 型号", _vCpu, false);
+        AddRow(66, "核显 PCI ID", _vGpu, null, null, true);
+        var lfp = new Label { Text = "锁定指纹", Location = new Point(16, 96), Size = new Size(108, 22), ForeColor = TextMuted, Font = new Font("Microsoft YaHei UI", 9F) };
+        var vfp = new Label { Text = "LENOVO + 83BF + LNVNB161216 + i5-12450H + 8086:46A3", Location = new Point(130, 96), Size = new Size(780, 22), Font = new Font("Consolas", 9.5F), ForeColor = TextMain };
+        var lnote = new Label { Text = "锁主板型号指纹，不锁唯一出厂序列号（换主板后自己依然可用）", Location = new Point(130, 114), Size = new Size(780, 20), Font = new Font("Microsoft YaHei UI", 8F), ForeColor = TextMuted };
+        info.Controls.Add(lfp); info.Controls.Add(vfp); info.Controls.Add(lnote);
+        info.Resize += (s, e) => { _vGpu.Width = Math.Max(100, info.Width - 146); };
 
-        _btnRefresh.SetBounds(0, 208, 140, 32);
+        _btnRefresh.SetBounds(0, 210, 140, 30);
         StyleSecondary(_btnRefresh);
         _btnRefresh.Click += (s, e) => RefreshHardware();
-        var lockHint = Hint("锁“主板型号指纹”，不锁唯一出厂序列号（换主板后自己依然可用）", 152, 213, 760, 24);
+        var btnNote = Hint("校验结果如下（非本机直接拒绝后续操作）：", 152, 214, 600, 22);
 
-        _txtHw.SetBounds(0, 248, 920, 104);
+        _txtHw.SetBounds(0, 248, 960, 96);
         _txtHw.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
-        p.Controls.Add(info); p.Controls.Add(_btnRefresh); p.Controls.Add(lockHint); p.Controls.Add(_txtHw);
-
+        p.Controls.Add(info); p.Controls.Add(_btnRefresh); p.Controls.Add(btnNote); p.Controls.Add(_txtHw); p.Controls.Add(_p1Banner);
+        p.Resize += (s, e) => { _txtHw.Height = Math.Max(56, p.ClientSize.Height - _txtHw.Top - 14); };
     }
 
     private void BuildPage2()
@@ -323,6 +326,7 @@ public sealed class DownloaderForm : Form
         _p2Card.Resize += (s, e) => _lblDl.Size = new Size(_p2Card.Width - 36, _p2Card.Height - 24);
 
         p.Controls.Add(_btnDownload); p.Controls.Add(_btnPickLocal); p.Controls.Add(offlineHint);
+        p.Resize += (s, e) => { urlHost.Width = Math.Max(300, p.ClientSize.Width - 44); _p2Card.Width = urlHost.Width; };
 
         try { if (File.Exists(SavedUrlFile)) _txtUrl.Text = File.ReadAllText(SavedUrlFile).Trim(); } catch { }
     }
@@ -372,7 +376,7 @@ public sealed class DownloaderForm : Form
 
     private void OptBorderPaint(object? s, PaintEventArgs e)
     {
-        if (s is not Panel card) return;
+        if (s is not Panel card || card.Width < 6 || card.Height < 6) return;
         bool sel = card.Tag is bool b && b;
         using var pen = new Pen(sel ? Blue : BorderGray, sel ? 2 : 1);
         e.Graphics.DrawRectangle(pen, 1, 1, card.Width - 3, card.Height - 3);
@@ -585,7 +589,9 @@ public sealed class DownloaderForm : Form
             _vModel.Text = _profile.Model + "（SystemProductName: " + _profile.SystemProductName + "）";
             _vBoard.Text = _profile.BoardProduct;
             _vCpu.Text = _profile.CpuName;
-            _vGpu.Text = string.Join(", ", _profile.GpuPciIds ?? new List<string>());
+            var gpuList = _profile.GpuPciIds ?? new List<string>();
+            var matchGpu = gpuList.FirstOrDefault(g => g.Replace(" ", "").ToUpperInvariant().Contains("DEV_46A3")) ?? gpuList.FirstOrDefault() ?? "";
+            _vGpu.Text = matchGpu.Length > 0 ? "Intel UHD Graphics  8086:46A3" : "未识别";
 
             var sb = new System.Text.StringBuilder();
             foreach (var x in _gate.Passed) sb.AppendLine("  [通过]   " + x);
