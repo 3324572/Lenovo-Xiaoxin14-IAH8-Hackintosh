@@ -114,11 +114,11 @@ public partial class MainWindow : Window
         BtnInstall.IsEnabled = !_busy && _verifiedZip != null && LstParts.SelectedItems.Count > 0;
         StepCaption.Text = s switch
         {
-            1 => "通过硬件强校验后才能继续",
-            2 => "这一步只把文件下载到电脑缓存，不写硬盘",
-            3 => "不选“去掉”就保持原样，不做任何修改",
-            4 => _installed ? "已完成写入，可进入下一步" : "先扫描分区，选定后确认写入",
-            _ => "可以安全关闭窗口"
+            1 => "确认是这台电脑后才能往下走",
+            2 => "这一步只把文件下载到电脑里，不写硬盘",
+            3 => "不选“去掉版本号”就保持原样",
+            4 => _installed ? "已经写好了，可以点下一步" : "选好分区并确认后才会写入",
+            _ => "没问题就可以关掉窗口了"
         };
         if (s == 5) BuildSummary();
     }
@@ -166,31 +166,31 @@ public partial class MainWindow : Window
             _profile = WindowsHardwareProbe.Read();
             _gate = HardwareGate.EvaluateWindows(_profile);
             LblGate.Text = _gate.Allowed
-                ? "✔  硬件强校验通过：这就是本程序支持的那台机器"
-                : "✘  硬件强校验未通过，拒绝为这台机器下载或部署";
+                ? "✔ 这台电脑符合要求，可以用"
+                : "✘ 这台电脑不符合要求，不能用这个 EFI 包";
             LblGate.Foreground = new SolidColorBrush(_gate.Allowed ? Color.FromRgb(0x15, 0x80, 0x3D) : Color.FromRgb(0xB9, 0x1C, 0x1C));
             GateBanner.Background = new SolidColorBrush(_gate.Allowed ? Color.FromRgb(0xEC, 0xFD, 0xF3) : Color.FromRgb(0xFE, 0xF2, 0xF2));
             GateBanner.BorderBrush = new SolidColorBrush(_gate.Allowed ? Color.FromRgb(0xBB, 0xF7, 0xD0) : Color.FromRgb(0xFE, 0xCA, 0xCA));
             GateDot.Fill = new SolidColorBrush(_gate.Allowed ? Color.FromRgb(0x16, 0xA3, 0x4A) : Color.FromRgb(0xDC, 0x26, 0x26));
 
             VMaker.Text = _profile.Manufacturer;
-            VModel.Text = _profile.Model + "（SystemProductName: " + _profile.SystemProductName + "）";
+            VModel.Text = _profile.Model + "（小新 14 IAH8）";
             VBoard.Text = _profile.BoardProduct;
             VCpu.Text = _profile.CpuName;
             var gpuList = _profile.GpuPciIds ?? new List<string>();
             var matchGpu = gpuList.FirstOrDefault(g => g.Replace(" ", "").ToUpperInvariant().Contains("DEV_46A3")) ?? gpuList.FirstOrDefault() ?? "";
-            VGpu.Text = matchGpu.Length > 0 ? "Intel UHD Graphics  8086:46A3" : "未识别";
+            VGpu.Text = matchGpu.Length > 0 ? "Intel UHD 核显（8086:46A3）" : "没认出来";
 
             var sb = new System.Text.StringBuilder();
-            foreach (var x in _gate.Passed) sb.AppendLine("[通过]   " + x);
-            foreach (var x in _gate.Failures) sb.AppendLine("[未通过] " + x);
+            foreach (var x in _gate.Passed) sb.AppendLine("[符合]  " + x.Replace("匹配", "一致"));
+            foreach (var x in _gate.Failures) sb.AppendLine("[不对]  " + x);
             TxtHw.Text = sb.ToString().TrimEnd();
-            Log(_gate.Allowed ? "硬件校验通过。" : "硬件校验未通过：" + string.Join("；", _gate.Failures));
+            Log(_gate.Allowed ? "检查电脑通过，是本机。" : "这台电脑不符合要求：" + string.Join("；", _gate.Failures));
             ShowStep(_step);
         }
         catch (Exception ex)
         {
-            LblGate.Text = "读取硬件信息失败：" + ex.Message;
+            LblGate.Text = "没读到硬件信息：" + ex.Message;
             BtnNext.IsEnabled = false;
         }
     }
@@ -198,15 +198,15 @@ public partial class MainWindow : Window
     // ---------- 第 2 步 ----------
     private void BtnPickLocal_Click(object sender, RoutedEventArgs e)
     {
-        var ofd = new Microsoft.Win32.OpenFileDialog { Filter = "EFI 压缩包 (*.zip)|*.zip", Title = "选择已经下好的 EFI zip" };
+        var ofd = new Microsoft.Win32.OpenFileDialog { Filter = "EFI 压缩包 (*.zip)|*.zip", Title = "选一个已经下好的 EFI zip" };
         if (ofd.ShowDialog(this) != true) return;
         _verifiedZip = ofd.FileName;
         _verifiedSha = "";
         _verifiedSize = new FileInfo(ofd.FileName).Length;
-        _srcDesc = "本地 zip（未比对官方哈希）";
+        _srcDesc = "电脑里的本地 zip（没法比对官方哈希）";
         LblDl.Foreground = new SolidColorBrush(Color.FromRgb(0xA1, 0x62, 0x07));
-        LblDl.Text = "已选本地包（尚未安装）：\n" + ofd.FileName + "\n\n大小：" + (_verifiedSize / 1024.0 / 1024.0).ToString("F1") + " MB\n\n" +
-                     "提示：本地包无法与官方 SHA256SUMS 比对，写入时仍会检查 OpenCore.efi、驱动合规与文件清单。";
+        LblDl.Text = "选了你电脑里的 zip（还没写入）：\n" + ofd.FileName + "\n\n大小：" + (_verifiedSize / 1024.0 / 1024.0).ToString("F1") + " MB\n\n" +
+                     "本地文件没法跟官方哈希比对；真写入前，程序还是会检查里面有没有 OpenCore.efi 和完整的配置清单。";
         Log("已选本地 EFI zip: " + ofd.FileName);
         ShowStep(_step);
     }
@@ -215,23 +215,23 @@ public partial class MainWindow : Window
     {
         if (_busy) return;
         string input = TxtUrl.Text.Trim();
-        if (input.Length == 0) { MessageBox.Show(this, "先在地址栏填 GitHub 地址（或点“选择本地 EFI zip”）。", "缺少地址", MessageBoxButton.OK, MessageBoxImage.Information); return; }
-        if (_gate == null || !_gate.Allowed) { MessageBox.Show(this, "硬件校验没通过，拒绝下载。", "拒绝", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+        if (input.Length == 0) { MessageBox.Show(this, "先填一下下载地址，或者点下面按钮选本地 zip。", "还没填地址", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+        if (_gate == null || !_gate.Allowed) { MessageBox.Show(this, "这台电脑型号对不上，不能下载。", "机型不符", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
 
         SetBusy(true);
         try
         {
-            Log("开始下载（只下载，不写盘）：" + input);
+            Log("开始下载（只下载，不写硬盘）：" + input);
             var prog = new Progress<string>(m => Log(m));
             var res = await GitHubEfiDeployService.DownloadVerifyOnlyAsync(_profile, input, _cacheRoot, prog);
             _verifiedZip = res.ZipPath;
             _verifiedSha = res.ZipSha256;
             _verifiedSize = res.Bytes;
-            _srcDesc = "GitHub Release（已与 SHA256SUMS.txt 核对哈希）";
+            _srcDesc = "GitHub Release（已核对官方 SHA256）";
             LblDl.Foreground = new SolidColorBrush(Color.FromRgb(0x15, 0x80, 0x3D));
-            LblDl.Text = "✔  下载并校验通过 —— 还没有安装，点“下一步”继续\n\n" +
+            LblDl.Text = "下好了，文件哈希核对无误。还没有往硬盘里装，点“下一步”继续。\n\n" +
                          "保存位置：" + res.ZipPath + "\n" +
-                         "文件大小：" + (res.Bytes / 1024.0 / 1024.0).ToString("F1") + " MB\n" +
+                         "大小：" + (res.Bytes / 1024.0 / 1024.0).ToString("F1") + " MB\n" +
                          "SHA-256：" + res.ZipSha256;
             try
             {
@@ -244,8 +244,8 @@ public partial class MainWindow : Window
         {
             _verifiedZip = null;
             LblDl.Foreground = new SolidColorBrush(Color.FromRgb(0xB9, 0x1C, 0x1C));
-            LblDl.Text = "✘  下载或校验失败（没有写入任何分区）：\n\n" + ex.Message;
-            Log("下载失败: " + ex.Message);
+            LblDl.Text = "下载没成功，硬盘也没动过：\n\n" + ex.Message;
+            Log("下载失败：" + ex.Message);
         }
         finally
         {
@@ -299,9 +299,9 @@ public partial class MainWindow : Window
             Type = x.TypeText
         }).ToList();
         LblPart.Text = _parts.Count == 0
-            ? "没扫到 EFI 系统分区，可在“磁盘管理”里确认后再试。"
-            : "共 " + _parts.Count + " 个 EFI 分区。请你自己选一个，程序不会替你挑。";
-        Log("扫描 EFI 分区：找到 " + _parts.Count + " 个。");
+            ? "没找到 EFI 分区。可以去系统的“磁盘管理”里看看，再回来重新扫描。"
+            : "找到 " + _parts.Count + " 个 EFI 分区，你自己选一个。";
+        Log("扫描 EFI 分区，找到 " + _parts.Count + " 个。");
         BtnInstall.IsEnabled = !_busy && _verifiedZip != null && LstParts.SelectedItems.Count > 0;
     }
 
@@ -313,22 +313,22 @@ public partial class MainWindow : Window
     private async void BtnInstall_Click(object sender, RoutedEventArgs e)
     {
         if (_busy) return;
-        if (_verifiedZip == null) { MessageBox.Show(this, "还没有校验通过的 EFI 包。", "缺少安装包", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+        if (_verifiedZip == null) { MessageBox.Show(this, "还没下好并通过核对的 EFI 包，先回第 2 步下载或选本地包。", "缺安装包", MessageBoxButton.OK, MessageBoxImage.Information); return; }
         if (LstParts.SelectedItems.Count == 0) { MessageBox.Show(this, "先在列表里选一个 EFI 分区。", "还没选分区", MessageBoxButton.OK, MessageBoxImage.Information); return; }
 
         int selIdx = LstParts.SelectedIndex;
         if (selIdx < 0 || selIdx >= _parts.Count) return;
         var info = _parts[selIdx];
         var ans = MessageBox.Show(this,
-            "要把 EFI 写入下面这个 Windows EFI 分区吗？\n\n" +
-            "磁盘 " + info.DiskNumber + " · 分区 " + info.PartitionNumber + " · " + info.SizeText + "\n\n" +
-            "写入时会：\n" +
-            "1) 先把该分区现有 EFI/OC 整包备份（失败可原子回滚）；\n" +
-            "2) 再写入新 EFI/OC；EFI/BOOT/BOOTx64.efi 不动（本版不改固件默认引导）；\n" +
-            "3) 写完逐文件复核哈希。\n\n" +
-            "写错可能让电脑进不了系统，但有备份可回滚。确定要写吗？",
-            "请确认：是否写入 Windows EFI 分区", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
-        if (ans != MessageBoxResult.Yes) { Log("你点了“否”，没有写入任何分区。"); return; }
+            "要把 EFI 写进下面这个 Windows EFI 分区吗？\n\n" +
+            "磁盘 " + info.DiskNumber + "，分区 " + info.PartitionNumber + "（" + info.SizeText + "）\n\n" +
+            "点“是”之后会：\n" +
+            "1. 先把里面原来的 EFI/OC 整个备份一份，出问题能还原；\n" +
+            "2. 写入新的 EFI/OC，不动 EFI/BOOT/BOOTx64.efi；\n" +
+            "3. 写完挨个文件核对一遍。\n\n" +
+            "写错可能让电脑开不了机（有备份可以换回来）。确定要写吗？",
+            "确认写入 EFI 分区", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+        if (ans != MessageBoxResult.Yes) { Log("你点了否，没有写任何分区。"); return; }
 
         SetBusy(true);
         BtnForceAux.Visibility = Visibility.Collapsed;
@@ -348,11 +348,11 @@ public partial class MainWindow : Window
             Log(outcome.Message);
 
             TxtVerify.Clear();
-            TxtVerify.AppendText("—— 部署校验 ——\n");
-            TxtVerify.AppendText("写入目标：" + _espRoot + "\n");
-            TxtVerify.AppendText("备份目录：" + outcome.BackupDir + "\n");
-            TxtVerify.AppendText("影响文件：" + outcome.AffectedFiles + " 个\n\n");
-            TxtVerify.AppendText("—— 黑苹果到底装好没有（只读检测） ——\n");
+            TxtVerify.AppendText("—— 写入文件核对 ——\n");
+            TxtVerify.AppendText("写入位置：" + _espRoot + "\n");
+            TxtVerify.AppendText("备份在：" + outcome.BackupDir + "\n");
+            TxtVerify.AppendText("核对文件数：" + outcome.AffectedFiles + " 个\n\n");
+            TxtVerify.AppendText("—— 黑苹果装没装好（只读检查） ——\n");
 
             var probe = await Task.Run(() => MacOsProbe.Check(_espRoot));
             _macProbe = probe;
@@ -363,24 +363,24 @@ public partial class MainWindow : Window
             if (probe.FullyInstalled)
             {
                 var ask = MessageBox.Show(this,
-                    "校验结果：黑苹果已经装好了（检测到 macOS 卷，且 EFI/OC 就位）。\n\n" +
-                    "要不要顺手收起那几项（Recovery / Reset NVRAM / 安装器等辅助启动项）？\n" +
-                    "选“是”会把 HideAuxiliary 改为 true（启动时按空格仍能临时展开）；选“否”就完全不动配置。",
+                    "已经查到黑苹果装好了（找到了 macOS 分区，EFI/OC 也都在）。\n\n" +
+                    "要不要把 Recovery、Reset NVRAM、安装器这几个不常用的启动项收起来？\n" +
+                    "收起来以后菜单里只留常用的，开机按空格键还能临时让它们显示出来。选“否”就完全不动。",
                     "要不要收起那几项？", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
                 if (ask == MessageBoxResult.Yes) await ApplyAuxAsync();
-                else Log("你选择了不收起辅助项，config.plist 保持原样。");
+                else Log("你选择不收起那几项，config.plist 没动。");
             }
             else
             {
-                TxtVerify.AppendText("\n→ 还没通过“黑苹果已装好”校验，所以没有问你要不要收起辅助项。\n");
+                TxtVerify.AppendText("\n→ 还没确认黑苹果装好，所以这次没问你要不要收起那几项。\n");
                 BtnForceAux.Visibility = Visibility.Visible;
-                Log("未通过“黑苹果已装好”校验：没有自动询问收起辅助项。");
+                Log("还没确认黑苹果装好，跳过收起辅助项的询问。");
             }
         }
         catch (Exception ex)
         {
             Log("写入失败: " + ex.Message);
-            MessageBox.Show(this, "写入失败：\n" + ex.Message + "\n\n如果写了一半，程序会自动回滚；请查看日志与备份目录。", "失败", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(this, "写入失败了：\n" + ex.Message + "\n\n如果写了一半，程序会自动还原，你可以看看下面的日志和备份文件夹。", "写入失败", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -396,15 +396,15 @@ public partial class MainWindow : Window
 
     private async void BtnForceAux_Click(object sender, RoutedEventArgs e)
     {
-        if (_espRoot == null) { MessageBox.Show(this, "先完成一次写入，才知道要改哪个分区的 config.plist。", "还没有目标分区", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+        if (_espRoot == null) { MessageBox.Show(this, "得先写入一次，程序才知道要改哪个分区里的 config.plist。", "还没有目标分区", MessageBoxButton.OK, MessageBoxImage.Information); return; }
         var ans = MessageBox.Show(this,
-            "自动校验没通过“黑苹果已装好”，你仍要收起那几项吗？\n\n只改一个键：Misc/Boot/HideAuxiliary → true。改前会把 config.plist 备份一份。",
+            "还没检测到黑苹果完全装好，你确定要收起那几项吗？\n\n只会改 config.plist 里的 HideAuxiliary 这一项，改之前会先备份。",
             "人工确认", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
         if (ans != MessageBoxResult.Yes) return;
 
         if (!Directory.Exists(_espRoot))
         {
-            MessageBox.Show(this, "分区已经卸载了。请重新扫描并写入一次，或先手动挂载该 EFI 分区再点。", "需要挂载", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, "这个分区的盘符已经卸载了。请先重新挂载这个 EFI 分区，或者重新扫描再操作。", "盘符未挂载", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
@@ -435,22 +435,22 @@ public partial class MainWindow : Window
     private void BuildSummary()
     {
         var sb = new System.Text.StringBuilder();
-        sb.AppendLine("机器：" + _profile.Manufacturer + " " + _profile.Model + "  /  主板 " + _profile.BoardProduct + "  /  " + _profile.CpuName);
-        sb.AppendLine("包来源：" + (string.IsNullOrEmpty(_srcDesc) ? "无" : _srcDesc));
-        if (_verifiedZip != null) sb.AppendLine("包路径：" + _verifiedZip);
-        if (!string.IsNullOrEmpty(_verifiedSha)) sb.AppendLine("包哈希：" + _verifiedSha);
+        sb.AppendLine("电脑：" + _profile.Manufacturer + " " + _profile.Model + "，主板 " + _profile.BoardProduct + "，" + _profile.CpuName);
+        sb.AppendLine("安装包来源：" + (string.IsNullOrEmpty(_srcDesc) ? "无" : _srcDesc));
+        if (_verifiedZip != null) sb.AppendLine("安装包位置：" + _verifiedZip);
+        if (!string.IsNullOrEmpty(_verifiedSha)) sb.AppendLine("SHA-256：" + _verifiedSha);
         sb.AppendLine();
-        sb.AppendLine("是否写入 EFI 分区：" + (_installed ? "是（" + _espRoot + "）" : "没有写入"));
-        sb.AppendLine("备份目录：" + (string.IsNullOrEmpty(_backupDir) ? "无" : _backupDir));
-        sb.AppendLine("版本号：" + (_hideVersion ? "已去掉（ExposeSensitiveData 清 0x04 位）" : "保留，未改动"));
-        sb.AppendLine("收起辅助项：" + (_auxHidden ? "已收起（HideAuxiliary = true）" : "未收起，未改动"));
+        sb.AppendLine("有没有写入 EFI 分区：" + (_installed ? "写了（" + _espRoot + "）" : "没写"));
+        sb.AppendLine("备份位置：" + (string.IsNullOrEmpty(_backupDir) ? "无" : _backupDir));
+        sb.AppendLine("菜单版本号：" + (_hideVersion ? "去掉了" : "留着没动"));
+        sb.AppendLine("不常用的启动项：" + (_auxHidden ? "收起来了（按空格键可临时展开）" : "没动"));
         foreach (var c in _auxChanges) sb.AppendLine("    · " + c);
         if (_macProbe != null)
         {
-            sb.AppendLine("黑苹果装好检测：" + (_macProbe.FullyInstalled ? "已装好（macOS 卷 + EFI/OC 都检测到）" : "未通过自动校验"));
+            sb.AppendLine("黑苹果检查：" + (_macProbe.FullyInstalled ? "装好了（找到 macOS 分区和 EFI/OC）" : "还没检测到完整安装"));
         }
         sb.AppendLine();
-        sb.AppendLine("回滚方法：把备份目录里的 OC 目录换回 EFI/OC 即可；若改动过 BOOTx64.efi，用 BOOTx64.efi.before 还原。");
+        sb.AppendLine("想恢复原样：把备份文件夹里的 OC 目录换回 EFI/OC 就行；要是动过 BOOTx64.efi，就用 BOOTx64.efi.before 换回来。");
         TxtSummary.Text = sb.ToString();
     }
 
@@ -467,7 +467,7 @@ public partial class MainWindow : Window
         if (!CanProceed(_step)) return;
         if (_step == 3)
         {
-            Log(_hideVersion ? "第 3 步选择：去掉菜单版本号（ExposeSensitiveData 清 0x04 位）。" : "第 3 步选择：保留版本号，不做改动。");
+            Log(_hideVersion ? "第 3 步选了：去掉菜单版本号。" : "第 3 步选了：留着版本号，不改。");
         }
         if (_step == TotalSteps) { Close(); return; }
         ShowStep(_step + 1);
