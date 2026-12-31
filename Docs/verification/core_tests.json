@@ -1,7 +1,7 @@
 {
-  "timestamp": "2026-12-30T23:16:25.9569583Z",
+  "timestamp": "2026-12-31T07:03:59.9106484Z",
   "framework": ".NET 8.0 (linux x64 CI on VM)",
-  "passed": 27,
+  "passed": 31,
   "failed": 0,
   "results": [
     {
@@ -89,7 +89,7 @@
       "status": "PASS"
     },
     {
-      "name": "\u6574\u5957 EFI zip \u90E8\u7F72\u6210\u529F\uFF1A\u4FDD\u7559\u76EE\u6807\u539F\u5E8F\u5217\u53F7\u3001\u540C\u6B65 BOOTx64.efi\u3001\u5907\u4EFD\u542B BOOTx64.efi.before \u4E14 OC \u5168\u91CF\u54C8\u5E0C\u590D\u6838",
+      "name": "\u6574\u5957 EFI zip \u90E8\u7F72\u6210\u529F\uFF08\u663E\u5F0F\u52FE\u9009\u66F4\u65B0 BOOTx64\uFF09\uFF1A\u4FDD\u7559\u539F\u5E8F\u5217\u53F7\u3001\u540C\u6B65 BOOTx64.efi\u3001\u5907\u4EFD\u542B .before",
       "status": "PASS"
     },
     {
@@ -110,6 +110,22 @@
     },
     {
       "name": "\u7AEF\u5230\u7AEF HTTP \u4E0B\u8F7D\u90E8\u7F72\uFF08\u6A21\u62DF GitHub Release\uFF09\uFF1ASHA256SUMS \u6B63\u786E\u5219\u6210\u529F\uFF1B\u5305\u88AB\u7BE1\u6539 SHA \u4E0D\u7B26\u5219\u62D2\u7EDD\u4E14\u76EE\u6807\u96F6\u6539\u52A8",
+      "status": "PASS"
+    },
+    {
+      "name": "\u83DC\u5355\u53EF\u9009\u5F00\u5173\uFF1A\u4E0D\u9009\u65F6 config \u5B57\u8282\u4E0D\u53D8\uFF1B\u53BB\u7248\u672C\u53F7\u53EA\u6E05 0x04(6\u21922)\uFF1B\u4E0D\u6536\u8D77\u8F85\u52A9\u9879\u5C31\u4E0D\u52A8 HideAuxiliary",
+      "status": "PASS"
+    },
+    {
+      "name": "\u88C5\u540E\u6536\u8D77\u8F85\u52A9\u9879(ApplyHideAuxiliaryInPlace)\uFF1A\u53EA\u6539 HideAuxiliary \u5E76\u7559\u5907\u4EFD\uFF0C\u7248\u672C\u53F7\u4E0D\u52A8",
+      "status": "PASS"
+    },
+    {
+      "name": "\u5B89\u88C5\u65F6\u5E94\u7528\u7B2C3\u6B65\u53BB\u7248\u672C\u53F7\uFF1A\u5199\u5165\u540E ExposeSensitiveData=2 \u4E14\u4E0D\u52A8 BOOTx64.efi \u4E0E HideAuxiliary",
+      "status": "PASS"
+    },
+    {
+      "name": "\u53EA\u4E0B\u8F7D\u4E0D\u5B89\u88C5(DownloadVerifyOnlyAsync)\uFF1A\u975E\u672C\u673A\u62D2\u7EDD\uFF1B\u672C\u673A\u53EA\u843D zip \u5230\u7F13\u5B58\u3001SHA \u4E0D\u7B26\u5220\u9664\u4E14\u65E0\u6B8B\u7559",
       "status": "PASS"
     }
   ]

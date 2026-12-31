@@ -101,4 +101,68 @@ public static class EspHelper
         }
         catch (Exception ex) { return (false, ex.Message); }
     }
+
+    public sealed record EspPartitionInfo(int DiskNumber, int PartitionNumber, string TypeText, string SizeText, string RawLine);
+
+    /// 仅枚举 GPT 的"系统/System"类型分区（也就是 EFI 系统分区），不做任何写入。
+    public static List<EspPartitionInfo> ListEspPartitions()
+    {
+        var result = new List<EspPartitionInfo>();
+        string listOut = RunDiskpart("list disk\r\n");
+        var diskNums = Regex.Matches(listOut, @"磁盘\s+(\d+)|Disk\s+(\d+)", RegexOptions.IgnoreCase)
+            .Select(m => m.Groups[1].Success ? int.Parse(m.Groups[1].Value) : int.Parse(m.Groups[2].Value))
+            .Distinct().OrderBy(x => x).ToList();
+
+        foreach (var dnum in diskNums)
+        {
+            string partsOut = RunDiskpart($"select disk {dnum}\r\nlist partition\r\n");
+            foreach (var line in partsOut.Split('\n'))
+            {
+                string t = line.Trim();
+                var m = Regex.Match(t, @"^(?:分区|Partition)\s+(\d+)\s+(.*)$", RegexOptions.IgnoreCase);
+                if (!m.Success) continue;
+                int pnum = int.Parse(m.Groups[1].Value);
+                string rest = m.Groups[2].Value;
+                bool isSystem = Regex.IsMatch(rest, @"系统|System", RegexOptions.IgnoreCase);
+                if (!isSystem) continue;
+                var sm = Regex.Match(rest, @"(\d+)\s*(KB|MB|GB)", RegexOptions.IgnoreCase);
+                string size = sm.Success ? sm.Value.Replace(" ", "") : "?";
+                string type = Regex.IsMatch(rest, @"系统|System", RegexOptions.IgnoreCase) ? "EFI 系统分区" : "未知";
+                result.Add(new EspPartitionInfo(dnum, pnum, type, size, t));
+            }
+        }
+        return result;
+    }
+
+    /// 按用户选定的 磁盘/分区 挂载 EFI 分区到空闲盘符，并确认里面确实是 EFI 分区。
+    public static (bool Ok, string RootPath, string Message) MountEspByChoice(int diskNumber, int partitionNumber)
+    {
+        var taken = new HashSet<char>();
+        foreach (var d in DriveInfo.GetDrives())
+        {
+            try { if (d.Name.Length >= 1) taken.Add(char.ToUpperInvariant(d.Name[0])); } catch { }
+        }
+        char letter = '\0';
+        for (char c = 'Z'; c >= 'E'; c--) { if (!taken.Contains(c)) { letter = c; break; } }
+        if (letter == '\0') return (false, "", "没有可用空闲盘符（E–Z 全被占用），请先释放一个盘符");
+
+        RunDiskpart($"select disk {diskNumber}\r\nselect partition {partitionNumber}\r\nremove letter={letter} noerr\r\n");
+        string assignOut = RunDiskpart($"select disk {diskNumber}\r\nselect partition {partitionNumber}\r\nassign letter={letter}\r\n");
+        string root = letter + @":\";
+        if (!Directory.Exists(root))
+            return (false, "", $"挂载失败，diskpart 输出: {assignOut.Trim()}");
+
+        bool hasEfi = Directory.Exists(Path.Combine(root, "EFI"));
+        if (!hasEfi)
+        {
+            RunDiskpart($"select disk {diskNumber}\r\nselect partition {partitionNumber}\r\nremove letter={letter} noerr\r\n");
+            return (false, "", $"磁盘 {diskNumber} 分区 {partitionNumber} 挂载后没有 EFI 目录，已自动卸载（可能不是 EFI 分区）");
+        }
+        string oc = Path.Combine(root, "EFI", "OC");
+        string win = Path.Combine(root, "EFI", "Microsoft", "Boot");
+        string detail = Directory.Exists(win)
+            ? "检测到 EFI/Microsoft/Boot（这是 Windows 的 EFI 分区）"
+            : "未发现 Windows 引导目录，确认是你要写入的 EFI 分区";
+        return (true, root, $"已把磁盘 {diskNumber} 分区 {partitionNumber} 挂载到 {letter}:；{detail}；EFI/OC 存在={Directory.Exists(oc)}");
+    }
 }

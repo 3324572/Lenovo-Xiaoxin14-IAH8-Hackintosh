@@ -17,6 +17,7 @@
     <PackageReference Include="System.Management" Version="8.0.0" />
     <ProjectReference Include="..\WEXGuard.Core\WEXGuard.Core.csproj" />
     <Compile Include="..\WEXGuard.Windows\EspHelper.cs" Link="EspHelper.cs" />
+    <Compile Include="..\WEXGuard.Windows\MacOsProbe.cs" Link="MacOsProbe.cs" />
     <Compile Include="..\WEXGuard.Windows\WindowsHardwareProbe.cs" Link="WindowsHardwareProbe.cs" />
   </ItemGroup>
 </Project>

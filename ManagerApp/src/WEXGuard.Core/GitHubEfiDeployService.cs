@@ -63,6 +63,77 @@ public static class GitHubEfiDeployService
         throw new InvalidDataException($"SHA256SUMS.txt 中找不到 {assetFileName} 对应的 SHA-256 记录，已拒绝下载安装（防掉包保护）");
     }
 
+    public sealed class PostDeployOptions
+    {
+        /// 隐藏辅助启动项（Misc/Boot/HideAuxiliary = true）：Recovery / Reset NVRAM / 工具项默认收起
+        public bool HideAuxiliary { get; set; }
+        /// 去掉菜单里的 OpenCore 版本号（Misc/Security/ExposeSensitiveData 清除 0x04 位）
+        public bool HideVersionText { get; set; }
+        /// 是否把包内 BOOTx64.efi 写入 EFI/BOOT（这会让固件默认引导转到 OpenCore，默认不做）
+        public bool UpdateBootx64 { get; set; }
+        public bool AnyMenuChange => HideAuxiliary || HideVersionText;
+    }
+
+    public const int ExposeSensitiveDataVersionBit = 0x04;
+
+    /// 只改可选菜单项。未勾选的项一律不动（保证"不选就不弄"）。
+    public static List<string> ApplyMenuOptions(string configPath, PostDeployOptions opts)
+    {
+        var changes = new List<string>();
+        if (!opts.AnyMenuChange) return changes;
+        var doc = PlistHelper.LoadXml(configPath);
+        var root = PlistHelper.RootDict(doc);
+        var misc = PlistHelper.EnsureDict(root, "Misc");
+
+        if (opts.HideAuxiliary)
+        {
+            var boot = PlistHelper.EnsureDict(misc, "Boot");
+            var node = PlistHelper.ChildValue(boot, "HideAuxiliary");
+            bool current = node != null && node.Name.LocalName == "true";
+            if (current)
+            {
+                changes.Add("HideAuxiliary 原本已是 true，未改动");
+            }
+            else
+            {
+                if (node != null) node.ReplaceWith(new XElement("true"));
+                else
+                {
+                    boot.Add(new XElement("key", "HideAuxiliary"));
+                    boot.Add(new XElement("true"));
+                }
+                changes.Add("已隐藏辅助启动项（Misc/Boot/HideAuxiliary = true，启动时按空格可临时展开 Recovery / Reset NVRAM）");
+            }
+        }
+
+        if (opts.HideVersionText)
+        {
+            var security = PlistHelper.EnsureDict(misc, "Security");
+            var node = PlistHelper.ChildValue(security, "ExposeSensitiveData");
+            int current = 6;
+            if (node != null && node.Name.LocalName == "integer" && int.TryParse(node.Value.Trim(), out int v)) current = v;
+            int updated = current & ~ExposeSensitiveDataVersionBit;
+            if (updated == current)
+            {
+                changes.Add($"ExposeSensitiveData 已是 {current}（不含 0x04 版本位），未改动");
+            }
+            else
+            {
+                if (node != null) node.ReplaceWith(new XElement("integer", updated.ToString()));
+                else
+                {
+                    security.Add(new XElement("key", "ExposeSensitiveData"));
+                    security.Add(new XElement("integer", updated.ToString()));
+                }
+                changes.Add($"已去掉菜单版本号（Misc/Security/ExposeSensitiveData {current} → {updated}，仅清除 0x04 版本位，其它位保持原样）");
+            }
+        }
+
+        doc.Save(configPath, SaveOptions.None);
+        _ = PlistHelper.LoadXml(configPath); // 写后可解析校验
+        return changes;
+    }
+
     private static void EnsureGate(HardwareProfile profile)
     {
         var g = HardwareGate.EvaluateWindows(profile);
@@ -127,9 +198,80 @@ public static class GitHubEfiDeployService
         finally { try { Directory.Delete(work, true); } catch { } }
     }
 
-    public static InstallOutcome InstallFromEfiZip(
-        HardwareProfile profile, string zipPath, string targetEspOrOcPath, string backupRootDir, string? expectedZipSha256 = null)
+    /// 部署成功后再就地收起辅助启动项：只改 HideAuxiliary，改前先备份 config.plist。
+    public static List<string> ApplyHideAuxiliaryInPlace(string espRootOrOcPath, string? backupRootDir = null)
     {
+        string ocDir = espRootOrOcPath.TrimEnd('\\', '/');
+        if (!ocDir.EndsWith("OC", StringComparison.OrdinalIgnoreCase))
+        {
+            string a = Path.Combine(ocDir, "EFI", "OC");
+            if (Directory.Exists(a)) ocDir = a;
+        }
+        string cfg = Path.Combine(ocDir, "config.plist");
+        if (!File.Exists(cfg)) throw new FileNotFoundException("没有找到要修改的 config.plist: " + cfg);
+
+        string backupDir = backupRootDir ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "WEXGuardManager", "post-install-edits", DateTime.Now.ToString("yyyyMMdd-HHmmss"));
+        Directory.CreateDirectory(backupDir);
+        string bak = Path.Combine(backupDir, "config.plist.before-hideaux");
+        File.Copy(cfg, bak, true);
+
+        var changes = ApplyMenuOptions(cfg, new PostDeployOptions { HideAuxiliary = true, HideVersionText = false });
+        changes.Add("改前备份: " + bak);
+        return changes;
+    }
+
+    public sealed record DownloadResult(string ZipPath, string ZipSha256, long Bytes);
+
+    /// 只下载 + 按 SHA256SUMS 校验，绝不写目标盘。是否安装由调用方/用户另行决定。
+    public static async Task<DownloadResult> DownloadVerifyOnlyAsync(
+        HardwareProfile profile, string githubInput, string destinationDir,
+        IProgress<string>? progress = null, CancellationToken ct = default)
+    {
+        EnsureGate(profile); // 连下载前也先验硬件，非本机直接拒绝
+        var (zipUrl, sumsUrl) = ResolveAssetUrls(githubInput);
+        Directory.CreateDirectory(destinationDir);
+        string zipPath = Path.Combine(destinationDir, EfiZipAssetName);
+
+        using var handler = new HttpClientHandler { AllowAutoRedirect = true, AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate };
+        using var http = new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(15) };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("WEXGuard-EfiAutoDownloader/1.0 (+model-locked)");
+
+        progress?.Report("正在获取 Release 校验清单: " + sumsUrl);
+        string sumsText;
+        using (var sr = await http.GetAsync(sumsUrl, ct))
+        {
+            if (!sr.IsSuccessStatusCode)
+                throw new HttpRequestException($"下载 {SumsAssetName} 失败（HTTP {(int)sr.StatusCode}）。请确认 Release 已发布且资产完整，或改用本地 zip。地址: {sumsUrl}");
+            sumsText = await sr.Content.ReadAsStringAsync(ct);
+        }
+        string expectedSha = ParseExpectedSha256FromSums(sumsText, EfiZipAssetName);
+
+        progress?.Report("正在下载 EFI 压缩包: " + zipUrl);
+        using (var zr = await http.GetAsync(zipUrl, HttpCompletionOption.ResponseHeadersRead, ct))
+        {
+            if (!zr.IsSuccessStatusCode)
+                throw new HttpRequestException($"下载 EFI 压缩包失败（HTTP {(int)zr.StatusCode}）。检查地址与文件名 {EfiZipAssetName}。地址: {zipUrl}");
+            await using var fs = new FileStream(zipPath, FileMode.Create, FileAccess.Write, FileShare.None);
+            await zr.Content.CopyToAsync(fs, ct);
+        }
+
+        string actual = BackupService.Sha256File(zipPath);
+        if (!actual.Equals(expectedSha, StringComparison.OrdinalIgnoreCase))
+        {
+            try { File.Delete(zipPath); } catch { }
+            throw new InvalidDataException($"下载包 SHA-256 与清单不符（期望 {expectedSha[..16]}…，实际 {actual[..16]}…），已删除下载文件，未写入任何分区！");
+        }
+        long bytes = new FileInfo(zipPath).Length;
+        progress?.Report($"下载完成并通过校验：{zipPath}（{bytes / 1024.0 / 1024.0:F1} MB，SHA-256 {actual[..16]}…）。尚未安装，等你决定。");
+        return new DownloadResult(zipPath, actual, bytes);
+    }
+
+    public static InstallOutcome InstallFromEfiZip(
+        HardwareProfile profile, string zipPath, string targetEspOrOcPath, string backupRootDir, string? expectedZipSha256 = null,
+        PostDeployOptions? options = null)
+    {
+        options ??= new PostDeployOptions();
         EnsureGate(profile); // Business-layer lock — non-target boards throw before touching target
         if (!File.Exists(zipPath)) throw new FileNotFoundException("找不到本地 EFI zip 文件", zipPath);
         if (expectedZipSha256 != null)
@@ -195,6 +337,7 @@ public static class GitHubEfiDeployService
                 if (stagedText.Contains("REPLACE_YOUR_", StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException("部署后 config.plist 仍含 REPLACE_YOUR_* 占位序列号，已中止（未替换目标）");
                 PlistHelper.ValidateWhateverXeForInstall(stagedConfig);
+                var menuChanges = ApplyMenuOptions(stagedConfig, options);
 
                 var manifest = BackupService.BuildManifestFor(stagedOc);
                 BackupService.VerifyAgainstManifest(stagedOc, manifest);
@@ -206,7 +349,7 @@ public static class GitHubEfiDeployService
                     Directory.Move(stagedOc, targetOc);
                     // Update EFI/BOOT/BOOTx64.efi if provided in package
                     string payloadBoot = Path.Combine(payloadEfiRoot, "BOOT", "BOOTx64.efi");
-                    if (File.Exists(payloadBoot))
+                    if (options.UpdateBootx64 && File.Exists(payloadBoot))
                     {
                         Directory.CreateDirectory(Path.GetDirectoryName(targetBootEfi)!);
                         string bootTmp = targetBootEfi + ".tmp-" + id;
@@ -238,6 +381,8 @@ public static class GitHubEfiDeployService
                               $"序列号处理: {(preserved ? "已原样保留你本机原有序列号（未覆盖、未上传）" : "目标原序列号为占位符，已自动在本机随机生成全新序列号")}。\n" +
                               $"内置 WhateverXe 驱动: {InstallService.KnownHashLabel(finalWexSha)}（{finalWexSha[..12]}…）\n" +
                               $"写前完整备份（含原 OC 和原 BOOTx64.efi）: {backupDir}\n" +
+                              (menuChanges.Count > 0 ? "菜单选项处理:\n  - " + string.Join("\n  - ", menuChanges) + "\n" : "菜单选项: 未勾选任何改动，config.plist 的 HideAuxiliary / ExposeSensitiveData 保持原样。\n") +
+                              (options.UpdateBootx64 ? "EFI/BOOT/BOOTx64.efi 已更新为包内引导器（重启后固件会走 OpenCore 菜单）。\n" : "EFI/BOOT/BOOTx64.efi 未改动（仅写入 EFI/OC，固件启动顺序需你自己决定）。\n") +
                               $"首次换整套 EFI 后建议重启时进 OpenCore 菜单运行一次 Reset NVRAM 再进系统。若启动异常，可用原备份一键恢复。"
                 };
             }

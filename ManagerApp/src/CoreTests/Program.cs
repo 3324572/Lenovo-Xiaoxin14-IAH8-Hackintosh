@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using System.Text.Json;
 using WEXGuard.Core;
 
@@ -13,6 +14,13 @@ static class CoreTestRunner
     }
 
     static void Assert(bool cond, string msg) { if (!cond) throw new Exception(msg); }
+    static string PVal(string cfgPath, params string[] path)
+    {
+        var doc = PlistHelper.LoadXml(cfgPath);
+        XElement? cur = PlistHelper.RootDict(doc);
+        for (int i = 0; i < path.Length && cur != null; i++) cur = PlistHelper.ChildValue(cur, path[i]);
+        return cur == null ? "" : (cur.Value.Trim().Length > 0 ? cur.Value.Trim() : cur.Name.LocalName);
+    }
 
     static string HashDirTree(string root)
     {
@@ -55,6 +63,10 @@ $@"<?xml version=""1.0"" encoding=""UTF-8""?>
 <key>SystemUUID</key><string>11111111-2222-3333-4444-555555555555</string>
 <key>ROM</key><data>AgABAgME</data>
 </dict></dict>
+<key>Misc</key><dict>
+<key>Boot</key><dict><key>HideAuxiliary</key><false/></dict>
+<key>Security</key><dict><key>ExposeSensitiveData</key><integer>6</integer></dict>
+</dict>
 <key>Kernel</key><dict><key>Add</key><array>
 <dict><key>BundlePath</key><string>WhateverXe.kext</string><key>Enabled</key><{wexEn}/></dict>
 <dict><key>BundlePath</key><string>WhateverGreen.kext</string><key>Enabled</key><{wegEn}/></dict>
@@ -308,13 +320,13 @@ $@"<?xml version=""1.0"" encoding=""UTF-8""?>
                 Assert(!HardwareGate.EvaluateWindows(p).Allowed, "主板料号为空必须拒绝");
             }
         });
-        Run("整套 EFI zip 部署成功：保留目标原序列号、同步 BOOTx64.efi、备份含 BOOTx64.efi.before 且 OC 全量哈希复核", () =>
+        Run("整套 EFI zip 部署成功（显式勾选更新 BOOTx64）：保留原序列号、同步 BOOTx64.efi、备份含 .before", () =>
         {
             string t = Path.Combine(tempRoot, "efiinstall1"); string oc = CreateFakeOc(t);
             byte[] zb = MakeEfiZip(tempRoot, "p1", "C02PAYLOADSN99");
             string zp = Path.Combine(tempRoot, "p1.zip"); File.WriteAllBytes(zp, zb);
             string bkRoot = Path.Combine(tempRoot, "bk_efi1");
-            var outc = GitHubEfiDeployService.InstallFromEfiZip(GoodProfile(), zp, oc, bkRoot);
+            var outc = GitHubEfiDeployService.InstallFromEfiZip(GoodProfile(), zp, oc, bkRoot, null, new GitHubEfiDeployService.PostDeployOptions { UpdateBootx64 = true });
             var gdoc = PlistHelper.LoadXml(Path.Combine(oc, "config.plist"));
             var ggen = PlistHelper.ChildValue(PlistHelper.ChildValue(PlistHelper.RootDict(gdoc), "PlatformInfo")!, "Generic")!;
             Assert(PlistHelper.GetString(ggen, "MLB") == "C02FAKEMLB000001" && PlistHelper.GetString(ggen, "SystemSerialNumber") == "C02FAKESERIAL", "新配置中必须沿用目标原 MLB/SN 序列号而非包内值");
@@ -438,6 +450,103 @@ $@"<?xml version=""1.0"" encoding=""UTF-8""?>
             catch (InvalidDataException) { mismatchThrew = true; }
             Assert(mismatchThrew, "SHA 不符应抛 InvalidDataException");
             Assert(HashDirTree(oc2) == before2, "SHA 不符时目标目录必须零改动");
+            listener.Stop();
+        });
+
+        Run("菜单可选开关：不选时 config 字节不变；去版本号只清 0x04(6→2)；不收起辅助项就不动 HideAuxiliary", () =>
+        {
+            string t = Path.Combine(tempRoot, "menuopt"); CreateFakeOc(t);
+            string cfg = Path.Combine(t, "EFI", "OC", "config.plist");
+            string before = File.ReadAllText(cfg);
+
+            var none = GitHubEfiDeployService.ApplyMenuOptions(cfg, new GitHubEfiDeployService.PostDeployOptions());
+            Assert(none.Count == 0 && File.ReadAllText(cfg) == before, "空选项不得改 config 任何字节");
+
+            var verOnly = GitHubEfiDeployService.ApplyMenuOptions(cfg, new GitHubEfiDeployService.PostDeployOptions { HideVersionText = true });
+            string afterVer = File.ReadAllText(cfg);
+            Assert(verOnly.Count == 1 && PVal(cfg, "Misc", "Security", "ExposeSensitiveData") == "2", "ExposeSensitiveData 应为 2");
+            Assert(PVal(cfg, "Misc", "Boot", "HideAuxiliary") == "false", "未勾选收起辅助项时 HideAuxiliary 必须保持 false");
+
+            var both = GitHubEfiDeployService.ApplyMenuOptions(cfg, new GitHubEfiDeployService.PostDeployOptions { HideVersionText = true, HideAuxiliary = true });
+            string afterBoth = File.ReadAllText(cfg);
+            Assert(PVal(cfg, "Misc", "Security", "ExposeSensitiveData") == "2", "再次执行应保持 2");
+            Assert(PVal(cfg, "Misc", "Boot", "HideAuxiliary") == "true", "勾选后 HideAuxiliary 应为 true");
+
+            // 已是其他位组合（例如 0x02+0x04+0x08 = 14）只清 0x04 -> 10
+            string custom = System.Text.RegularExpressions.Regex.Replace(afterBoth, "(<key>ExposeSensitiveData</key>\\s*<integer>)\\d+(</integer>)", "${1}14${2}");
+            File.WriteAllText(cfg, custom);
+            GitHubEfiDeployService.ApplyMenuOptions(cfg, new GitHubEfiDeployService.PostDeployOptions { HideVersionText = true });
+            Assert(PVal(cfg, "Misc", "Security", "ExposeSensitiveData") == "10", "只应清 0x04，保留 0x02/0x08");
+        });
+        Run("装后收起辅助项(ApplyHideAuxiliaryInPlace)：只改 HideAuxiliary 并留备份，版本号不动", () =>
+        {
+            string t = Path.Combine(tempRoot, "inplaceaux"); CreateFakeOc(t);
+            var ch = GitHubEfiDeployService.ApplyHideAuxiliaryInPlace(t);
+            string cfg = File.ReadAllText(Path.Combine(t, "EFI", "OC", "config.plist"));
+            Assert(ch.Count >= 1 && PVal(Path.Combine(t, "EFI", "OC", "config.plist"), "Misc", "Boot", "HideAuxiliary") == "true", "HideAuxiliary 应变 true");
+            Assert(PVal(Path.Combine(t, "EFI", "OC", "config.plist"), "Misc", "Security", "ExposeSensitiveData") == "6", "就地收起辅助项不应改版本号");
+            bool hasBak = false;
+            var dirs = Directory.GetDirectories(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WEXGuardManager", "post-install-edits"));
+            foreach (var d in dirs) if (File.Exists(Path.Combine(d, "config.plist.before-hideaux"))) { hasBak = true; try { Directory.Delete(d, true); } catch { } }
+            Assert(hasBak, "必须留下改前 config.plist 备份");
+        });
+        Run("安装时应用第3步去版本号：写入后 ExposeSensitiveData=2 且不动 BOOTx64.efi 与 HideAuxiliary", () =>
+        {
+            string t = Path.Combine(tempRoot, "instmenu"); CreateFakeOc(t);
+            byte[] b = MakeEfiZip(tempRoot, "instmenu", "REPLACE_YOUR_SN");
+            string zp = Path.Combine(tempRoot, "instmenu.zip"); File.WriteAllBytes(zp, b);
+            string origBootSha = BackupService.Sha256File(Path.Combine(t, "EFI", "BOOT", "BOOTx64.efi"));
+            var opts = new GitHubEfiDeployService.PostDeployOptions { HideVersionText = true, HideAuxiliary = false, UpdateBootx64 = false };
+            var res = GitHubEfiDeployService.InstallFromEfiZip(GoodProfile(), zp, t, Path.Combine(tempRoot, "instmenubk"), null, opts);
+            string cfg = File.ReadAllText(Path.Combine(t, "EFI", "OC", "config.plist"));
+            Assert(res.AffectedFiles > 0, "部署应成功");
+            Assert(PVal(Path.Combine(t, "EFI", "OC", "config.plist"), "Misc", "Security", "ExposeSensitiveData") == "2", "部署后版本位应去掉");
+            Assert(PVal(Path.Combine(t, "EFI", "OC", "config.plist"), "Misc", "Boot", "HideAuxiliary") == "false", "部署后辅助项未被勾选不应改");
+            Assert(BackupService.Sha256File(Path.Combine(t, "EFI", "BOOT", "BOOTx64.efi")) == origBootSha, "BOOTx64.efi 不应被替换");
+        });
+        Run("只下载不安装(DownloadVerifyOnlyAsync)：非本机拒绝；本机只落 zip 到缓存、SHA 不符删除且无残留", () =>
+        {
+            byte[] goodZip = MakeEfiZip(tempRoot, "dlonly", "REPLACE_YOUR_SN");
+            string sha = BackupServiceShaBytes(goodZip);
+            string goodSums = sha + "  " + GitHubEfiDeployService.EfiZipAssetName + "\n";
+            string badSums = new string('b', 64) + "  " + GitHubEfiDeployService.EfiZipAssetName + "\n";
+            string curSums = goodSums;
+
+            int port = 21000 + Random.Shared.Next(0, 20000);
+            using var listener = new System.Net.HttpListener();
+            listener.Prefixes.Add("http://127.0.0.1:" + port + "/");
+            listener.Start();
+            var srv = Task.Run(async () =>
+            {
+                try
+                {
+                    for (int i = 0; i < 4; i++)
+                    {
+                        var ctx = await listener.GetContextAsync();
+                        byte[] r = ctx.Request.Url!.AbsolutePath.EndsWith("SHA256SUMS.txt")
+                            ? System.Text.Encoding.UTF8.GetBytes(curSums) : goodZip;
+                        ctx.Response.ContentLength64 = r.Length;
+                        await ctx.Response.OutputStream.WriteAsync(r);
+                        ctx.Response.Close();
+                    }
+                }
+                catch { }
+            });
+            string tagUrl = "http://127.0.0.1:" + port + "/o/r/releases/tag/v1.0.0";
+            string destDir = Path.Combine(tempRoot, "dlcache");
+            var badProfile = GoodProfile(); badProfile.BoardProduct = "OTHERBOARD";
+            bool gateThrew = false;
+            try { GitHubEfiDeployService.DownloadVerifyOnlyAsync(badProfile, tagUrl, destDir).GetAwaiter().GetResult(); } catch (HardwareMismatchException) { gateThrew = true; }
+            Assert(gateThrew && !Directory.Exists(destDir), "非本机在联网下载前就要拒绝且不建目录");
+
+            var dl = GitHubEfiDeployService.DownloadVerifyOnlyAsync(GoodProfile(), tagUrl, destDir).GetAwaiter().GetResult();
+            Assert(dl.ZipSha256.Equals(sha, StringComparison.OrdinalIgnoreCase) && File.Exists(dl.ZipPath), "只下载应返回校验通过的 zip");
+            Assert(Directory.GetFiles(destDir).Length == 1, "下载目录里只能有 zip，不得产生安装动作");
+
+            curSums = badSums;
+            bool mismatch = false;
+            try { GitHubEfiDeployService.DownloadVerifyOnlyAsync(GoodProfile(), tagUrl, Path.Combine(tempRoot, "dlcache2")).GetAwaiter().GetResult(); } catch (InvalidDataException) { mismatch = true; }
+            Assert(mismatch && (!Directory.Exists(Path.Combine(tempRoot, "dlcache2")) || Directory.GetFiles(Path.Combine(tempRoot, "dlcache2")).Length == 0), "SHA 不符须抛异常并删掉坏 zip");
             listener.Stop();
         });
 
