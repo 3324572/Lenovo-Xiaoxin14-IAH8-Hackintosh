@@ -2,8 +2,10 @@ using System.Xml.Linq;
 using System.IO.Compression;
 using System.Net;
 using System.Net.Http;
+using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace WEXGuard.Core;
@@ -165,30 +167,14 @@ public static class GitHubEfiDeployService
             using var http = new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(15) };
             http.DefaultRequestHeaders.UserAgent.ParseAdd("WEXGuard-EfiAutoDownloader/1.0 (+model-locked)");
 
-            progress?.Report("硬件校验通过。正在获取 Release 哈希清单: " + sumsUrl);
-            string sumsText;
-            using (var sr = await http.GetAsync(sumsUrl, ct))
-            {
-                if (!sr.IsSuccessStatusCode)
-                    throw new HttpRequestException($"下载 {SumsAssetName} 失败（HTTP {(int)sr.StatusCode} {sr.StatusCode}）。请确认 Release 已发布且资产已上传完整，或改用“选择本地 EFI zip”离线部署。地址: {sumsUrl}");
-                sumsText = await sr.Content.ReadAsStringAsync(ct);
-            }
+            progress?.Report("正在获取 Release 哈希清单…");
+            string sumsText = await FetchOfficialSumsTextAsync(http, sumsUrl, ct);
             string expectedSha = ParseExpectedSha256FromSums(sumsText, EfiZipAssetName);
             progress?.Report("哈希清单匹配记录: " + expectedSha[..16] + "…");
 
             string zipPath = Path.Combine(work, EfiZipAssetName);
-            progress?.Report("正在从 GitHub 下载 EFI 压缩包: " + zipUrl);
-            using (var zr = await http.GetAsync(zipUrl, HttpCompletionOption.ResponseHeadersRead, ct))
-            {
-                if (!zr.IsSuccessStatusCode)
-                    throw new HttpRequestException($"下载 EFI 压缩包失败（HTTP {(int)zr.StatusCode} {zr.StatusCode}）。请检查 Release 地址与文件名 {EfiZipAssetName}。地址: {zipUrl}");
-                await using var fs = new FileStream(zipPath, FileMode.Create, FileAccess.Write, FileShare.None);
-                await zr.Content.CopyToAsync(fs, ct);
-            }
+            await DownloadAndVerifyZipAsync(http, zipUrl, zipPath, expectedSha, "下载文件的哈希与官方清单不一致，已拒绝安装。", progress, ct);
             long bytes = new FileInfo(zipPath).Length;
-            string actualZipSha = BackupService.Sha256File(zipPath);
-            if (!actualZipSha.Equals(expectedSha, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException($"下载得到的 EFI 压缩包 SHA-256 与清单不符（期望 {expectedSha[..16]}…，实际 {actualZipSha[..16]}…），文件可能被篡改或下载不完整，已拒绝写入并删除临时包！");
             progress?.Report($"下载完成（{bytes / 1024.0 / 1024.0:F1} MB），SHA-256 与官方清单完全一致。开始安全部署…");
 
             var result = InstallFromEfiZip(profile, zipPath, targetEspOrOcPath, backupRootDir, expectedSha);
@@ -237,34 +223,127 @@ public static class GitHubEfiDeployService
         using var http = new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(15) };
         http.DefaultRequestHeaders.UserAgent.ParseAdd("WEXGuard-EfiAutoDownloader/1.0 (+model-locked)");
 
-        progress?.Report("正在读取官方哈希清单：" + sumsUrl);
-        string sumsText;
-        using (var sr = await http.GetAsync(sumsUrl, ct))
-        {
-            if (!sr.IsSuccessStatusCode)
-                throw new HttpRequestException($"无法下载哈希清单文件（HTTP {(int)sr.StatusCode}）。请确认 GitHub 上的 Release 已发布，或者直接选择本地 zip 文件。地址：{sumsUrl}");
-            sumsText = await sr.Content.ReadAsStringAsync(ct);
-        }
+        progress?.Report("正在读取官方哈希清单…");
+        string sumsText = await FetchOfficialSumsTextAsync(http, sumsUrl, ct);
         string expectedSha = ParseExpectedSha256FromSums(sumsText, EfiZipAssetName);
 
-        progress?.Report("正在下载 EFI 压缩包：" + zipUrl);
-        using (var zr = await http.GetAsync(zipUrl, HttpCompletionOption.ResponseHeadersRead, ct))
-        {
-            if (!zr.IsSuccessStatusCode)
-                throw new HttpRequestException($"无法下载 EFI 压缩包（HTTP {(int)zr.StatusCode}）。请检查地址是否正确，文件名为 {EfiZipAssetName}。地址：{zipUrl}");
-            await using var fs = new FileStream(zipPath, FileMode.Create, FileAccess.Write, FileShare.None);
-            await zr.Content.CopyToAsync(fs, ct);
-        }
-
-        string actual = BackupService.Sha256File(zipPath);
-        if (!actual.Equals(expectedSha, StringComparison.OrdinalIgnoreCase))
-        {
-            try { File.Delete(zipPath); } catch { }
-            throw new InvalidDataException($"下载文件的哈希与官方清单不一致（清单为 {expectedSha[..16]}…，实际为 {actual[..16]}…）。已删除该文件，未写入任何硬盘分区");
-        }
+        await DownloadAndVerifyZipAsync(http, zipUrl, zipPath, expectedSha,
+            $"下载文件的哈希与官方清单不一致（或线路下载不完整）。已删除该文件，未写入任何硬盘分区", progress, ct);
         long bytes = new FileInfo(zipPath).Length;
         progress?.Report($"下载完成，文件校验无误：{zipPath}，大小 {bytes / 1024.0 / 1024.0:F1} MB。目前只保存在电脑里，尚未安装。");
-        return new DownloadResult(zipPath, actual, bytes);
+        return new DownloadResult(zipPath, BackupService.Sha256File(zipPath), bytes);
+    }
+
+    private static HttpClient NewHttpClient(int timeoutSeconds)
+    {
+        var handler = new HttpClientHandler { AllowAutoRedirect = true, AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate };
+        var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(timeoutSeconds) };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("WEXGuard-EfiAutoDownloader/1.0 (+model-locked)");
+        return http;
+    }
+
+    private static async Task<string> FetchOfficialSumsTextAsync(HttpClient http, string sumsUrl, CancellationToken ct)
+    {
+        using (var directCts = CancellationTokenSource.CreateLinkedTokenSource(ct))
+        {
+            directCts.CancelAfter(TimeSpan.FromSeconds(12));
+            try
+            {
+                using var sr = await http.GetAsync(sumsUrl, directCts.Token);
+                if (sr.IsSuccessStatusCode) return await sr.Content.ReadAsStringAsync(directCts.Token);
+            }
+            catch { }
+        }
+
+        // Official GitHub fallback via api.github.com (stable domain when github.com web DNS/CDN is congested).
+        var m = Regex.Match(sumsUrl, @"^https://github\.com/([^/]+)/([^/]+)/releases/download/([^/]+)/", RegexOptions.IgnoreCase);
+        if (m.Success)
+        {
+            string owner = m.Groups[1].Value, repo = m.Groups[2].Value, tag = m.Groups[3].Value;
+            using var apiCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            apiCts.CancelAfter(TimeSpan.FromSeconds(30));
+            using var metaReq = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{owner}/{repo}/releases/tags/{Uri.EscapeDataString(tag)}");
+            metaReq.Headers.Accept.ParseAdd("application/vnd.github+json");
+            using var metaResp = await http.SendAsync(metaReq, apiCts.Token);
+            if (metaResp.IsSuccessStatusCode)
+            {
+                using var doc = JsonDocument.Parse(await metaResp.Content.ReadAsStringAsync(apiCts.Token));
+                string? assetUrl = null;
+                if (doc.RootElement.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var a in assets.EnumerateArray())
+                    {
+                        if (a.TryGetProperty("name", out var n) && string.Equals(n.GetString(), SumsAssetName, StringComparison.OrdinalIgnoreCase))
+                        {
+                            assetUrl = a.TryGetProperty("url", out var u) ? u.GetString() : null;
+                            break;
+                        }
+                    }
+                }
+                if (!string.IsNullOrEmpty(assetUrl))
+                {
+                    using var assetReq = new HttpRequestMessage(HttpMethod.Get, assetUrl);
+                    assetReq.Headers.Accept.ParseAdd("application/octet-stream");
+                    using var assetResp = await http.SendAsync(assetReq, apiCts.Token);
+                    if (assetResp.IsSuccessStatusCode) return await assetResp.Content.ReadAsStringAsync(apiCts.Token);
+                }
+            }
+        }
+        throw new HttpRequestException("无法从 GitHub 获取哈希清单文件（官方接口和直连都没返回）。请稍后再点“重新下载”，或者直接选择本地 zip 文件。");
+    }
+
+    private static List<string> BuildZipCandidates(string zipUrl)
+    {
+        var list = new List<string> { zipUrl };
+        if (zipUrl.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase))
+        {
+            list.Add("https://gh-proxy.com/" + zipUrl);
+            list.Add("https://ghproxy.net/" + zipUrl);
+        }
+        return list;
+    }
+
+    private static async Task DownloadAndVerifyZipAsync(HttpClient _unused, string zipUrl, string zipPath, string expectedSha,
+        string mismatchMessage, IProgress<string>? progress, CancellationToken ct)
+    {
+        var candidates = BuildZipCandidates(zipUrl);
+        Exception? lastErr = null;
+        for (int i = 0; i < candidates.Count; i++)
+        {
+            string url = candidates[i];
+            int timeoutSec = i == 0 && zipUrl.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase) ? 15 : 240;
+            progress?.Report(i == 0
+                ? "正在下载 EFI 压缩包…"
+                : "GitHub 直连较慢，正在换一条下载线路（下载后仍按官方哈希校验）…");
+            using var http = NewHttpClient(timeoutSec);
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(TimeSpan.FromSeconds(timeoutSec));
+            try
+            {
+                using var zr = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cts.Token);
+                if (!zr.IsSuccessStatusCode) throw new HttpRequestException($"HTTP {(int)zr.StatusCode}");
+                await using (var fs = new FileStream(zipPath, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    await zr.Content.CopyToAsync(fs, cts.Token);
+                }
+                string actual = BackupService.Sha256File(zipPath);
+                if (actual.Equals(expectedSha, StringComparison.OrdinalIgnoreCase)) return;
+
+                lastErr = new InvalidDataException($"{mismatchMessage}（清单 {expectedSha[..16]}…，实际 {actual[..16]}…）");
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                lastErr = new TimeoutException("这条线路超时了");
+            }
+            catch (Exception ex)
+            {
+                lastErr = ex;
+            }
+            try { if (File.Exists(zipPath)) File.Delete(zipPath); } catch { }
+            if (candidates.Count == 1) break;
+        }
+        if (lastErr != null) ExceptionDispatchInfo.Capture(lastErr).Throw();
+        throw new HttpRequestException("下载失败");
     }
 
     public static InstallOutcome InstallFromEfiZip(
