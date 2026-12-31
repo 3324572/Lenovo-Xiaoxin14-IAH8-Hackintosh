@@ -55,7 +55,7 @@ public static class MacOsProbe
                 long sizeBytes = 0;
                 if (nums.Length >= 3) long.TryParse(nums[2], out sizeBytes);
                 string sizeText = sizeBytes > 0 ? $"{sizeBytes / 1024.0 / 1024.0 / 1024.0:F0} GB" : "容量未知";
-                details.Add($"检测到 APFS 分区：磁盘 {nums[0]} 分区 {nums[1]}（{sizeText}）");
+                details.Add($"找到了 macOS 系统分区：磁盘 {nums[0]} 分区 {nums[1]}，容量约 {sizeText}");
                 macVol = true;
             }
         }
@@ -70,13 +70,13 @@ public static class MacOsProbe
                 var nums = t.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
                 if (nums.Length >= 2)
                 {
-                    details.Add($"检测到 HFS+/Apple 分区（MBR 0xAF）：磁盘 {nums[0]} 分区 {nums[1]}");
+                    details.Add($"找到了 macOS 分区：磁盘 {nums[0]} 分区 {nums[1]}");
                     macVol = true;
                 }
             }
         }
 
-        if (!macVol) details.Add("没有检测到 APFS / HFS+ 卷 —— 这台机器上目前还没有装好的 macOS。");
+        if (!macVol) details.Add("没有找到 macOS 系统分区，说明硬盘上还没有装好 macOS。");
 
         bool efiOk = false;
         if (!string.IsNullOrWhiteSpace(espRoot))
@@ -89,17 +89,17 @@ public static class MacOsProbe
             bool hasCfg = File.Exists(cfg);
             bool hasBoot = File.Exists(boot);
             efiOk = hasOpenCore && hasCfg;
-            details.Add($"EFI/OC/OpenCore.efi = {(hasOpenCore ? "有" : "缺")}；config.plist = {(hasCfg ? "有" : "缺")}；EFI/BOOT/BOOTx64.efi = {(hasBoot ? "有" : "缺（未改固件引导时属正常）")}");
+            details.Add($"引导文件检查：OpenCore.efi {(hasOpenCore ? "已存在" : "缺失")}，配置文件 {(hasCfg ? "已存在" : "缺失")}");
         }
         else
         {
-            details.Add("没有挂载 EFI 分区，无法核对 EFI/OC 是否就位。");
+            details.Add("EFI 分区当前没有挂载盘符，暂时无法检查里面的引导文件。");
         }
 
         bool fully = macVol && efiOk;
         details.Add(fully
-            ? "结论：macOS 卷存在且 EFI/OC 已就位 —— 判定黑苹果已装好。"
-            : "结论：还不能判定黑苹果已装好（macOS 卷或 EFI/OC 至少缺一项）。");
+            ? "检查结果：系统分区和引导文件都齐了，黑苹果已经装好。"
+            : "检查结果：还没有确认装好（系统分区或引导文件有缺少）。");
         return new MacOsProbeResult(macVol, efiOk, fully, details);
     }
 }

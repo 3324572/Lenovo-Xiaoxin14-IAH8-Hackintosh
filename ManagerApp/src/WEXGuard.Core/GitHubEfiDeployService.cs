@@ -237,21 +237,21 @@ public static class GitHubEfiDeployService
         using var http = new HttpClient(handler) { Timeout = TimeSpan.FromMinutes(15) };
         http.DefaultRequestHeaders.UserAgent.ParseAdd("WEXGuard-EfiAutoDownloader/1.0 (+model-locked)");
 
-        progress?.Report("正在获取 Release 校验清单: " + sumsUrl);
+        progress?.Report("正在读取官方哈希清单：" + sumsUrl);
         string sumsText;
         using (var sr = await http.GetAsync(sumsUrl, ct))
         {
             if (!sr.IsSuccessStatusCode)
-                throw new HttpRequestException($"下载 {SumsAssetName} 失败（HTTP {(int)sr.StatusCode}）。请确认 Release 已发布且资产完整，或改用本地 zip。地址: {sumsUrl}");
+                throw new HttpRequestException($"无法下载哈希清单文件（HTTP {(int)sr.StatusCode}）。请确认 GitHub 上的 Release 已发布，或者直接选择本地 zip 文件。地址：{sumsUrl}");
             sumsText = await sr.Content.ReadAsStringAsync(ct);
         }
         string expectedSha = ParseExpectedSha256FromSums(sumsText, EfiZipAssetName);
 
-        progress?.Report("正在下载 EFI 压缩包: " + zipUrl);
+        progress?.Report("正在下载 EFI 压缩包：" + zipUrl);
         using (var zr = await http.GetAsync(zipUrl, HttpCompletionOption.ResponseHeadersRead, ct))
         {
             if (!zr.IsSuccessStatusCode)
-                throw new HttpRequestException($"下载 EFI 压缩包失败（HTTP {(int)zr.StatusCode}）。检查地址与文件名 {EfiZipAssetName}。地址: {zipUrl}");
+                throw new HttpRequestException($"无法下载 EFI 压缩包（HTTP {(int)zr.StatusCode}）。请检查地址是否正确，文件名为 {EfiZipAssetName}。地址：{zipUrl}");
             await using var fs = new FileStream(zipPath, FileMode.Create, FileAccess.Write, FileShare.None);
             await zr.Content.CopyToAsync(fs, ct);
         }
@@ -260,10 +260,10 @@ public static class GitHubEfiDeployService
         if (!actual.Equals(expectedSha, StringComparison.OrdinalIgnoreCase))
         {
             try { File.Delete(zipPath); } catch { }
-            throw new InvalidDataException($"下载包 SHA-256 与清单不符（期望 {expectedSha[..16]}…，实际 {actual[..16]}…），已删除下载文件，未写入任何分区！");
+            throw new InvalidDataException($"下载文件的哈希与官方清单不一致（清单为 {expectedSha[..16]}…，实际为 {actual[..16]}…）。已删除该文件，未写入任何硬盘分区");
         }
         long bytes = new FileInfo(zipPath).Length;
-        progress?.Report($"下载完成并通过校验：{zipPath}（{bytes / 1024.0 / 1024.0:F1} MB，SHA-256 {actual[..16]}…）。尚未安装，等你决定。");
+        progress?.Report($"下载完成，文件校验无误：{zipPath}，大小 {bytes / 1024.0 / 1024.0:F1} MB。目前只保存在电脑里，尚未安装。");
         return new DownloadResult(zipPath, actual, bytes);
     }
 
@@ -377,13 +377,23 @@ public static class GitHubEfiDeployService
                     BinarySha256 = finalWexSha,
                     Label = InstallService.KnownHashLabel(finalWexSha),
                     AffectedFiles = manifest.FileCount,
-                    Message = $"整套 EFI 已成功部署到 {targetOc}（含 EFI/BOOT，若包内提供），共 {manifest.FileCount} 个 OC 文件全部 SHA-256 复核一致。\n" +
-                              $"序列号处理: {(preserved ? "已原样保留你本机原有序列号（未覆盖、未上传）" : "目标原序列号为占位符，已自动在本机随机生成全新序列号")}。\n" +
-                              $"内置 WhateverXe 驱动: {InstallService.KnownHashLabel(finalWexSha)}（{finalWexSha[..12]}…）\n" +
-                              $"写前完整备份（含原 OC 和原 BOOTx64.efi）: {backupDir}\n" +
-                              (menuChanges.Count > 0 ? "菜单选项处理:\n  - " + string.Join("\n  - ", menuChanges) + "\n" : "菜单选项: 未勾选任何改动，config.plist 的 HideAuxiliary / ExposeSensitiveData 保持原样。\n") +
-                              (options.UpdateBootx64 ? "EFI/BOOT/BOOTx64.efi 已更新为包内引导器（重启后固件会走 OpenCore 菜单）。\n" : "EFI/BOOT/BOOTx64.efi 未改动（仅写入 EFI/OC，固件启动顺序需你自己决定）。\n") +
-                              $"首次换整套 EFI 后建议重启时进 OpenCore 菜单运行一次 Reset NVRAM 再进系统。若启动异常，可用原备份一键恢复。"
+                    Message = $"EFI 文件已写入 {targetOc}，{manifest.FileCount} 个文件经核对全部一致。
+" +
+                              $"序列号处理：{(preserved ? "保留了你原来使用的序列号，没有覆盖或上传" : "原配置里是占位符，已在本机新生成一组序列号")}。
+" +
+                              $"WhateverXe 显卡驱动版本：{InstallService.KnownHashLabel(finalWexSha)}
+" +
+                              $"写入前的完整备份位置：{backupDir}
+" +
+                              (menuChanges.Count > 0 ? "菜单设置改动：
+  - " + string.Join("
+  - ", menuChanges) + "
+" : "菜单设置：你未选择改动，保持原样。
+") +
+                              (options.UpdateBootx64 ? "EFI/BOOT/BOOTx64.efi 已更新。
+" : "EFI/BOOT/BOOTx64.efi 未做改动。
+") +
+                              $"提示：第一次更换整套 EFI 后，建议重启时在引导菜单里运行一次重置 NVRAM 再进系统。如果遇到启动异常，可用上面的备份恢复。"
                 };
             }
             catch
